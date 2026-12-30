@@ -22,6 +22,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { LINEUP_ARCHIVE } from '../src/data/lineup.js'
+import { getScheduledBands, parseLineup } from '../src/utils/lineupStore.js'
+import { FESTIVAL_CONFIG } from '../src/utils/festivalConfig.js'
+import { isSheetError, parseRows } from '../src/utils/sheet.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const SRC_UTILS = path.join(__dirname, '..', 'src', 'utils')
@@ -29,7 +33,7 @@ const MATCHER_PATH = path.join(SRC_UTILS, 'patrickMatcher.js')
 
 let seq = 0
 
-function patchSource(src, weatherDays) {
+function patchSource(src, weatherDays, lineup) {
   const weatherImportPattern = /import\s*\{\s*getWeatherDays\s*\}\s*from\s*['"]\.\/weatherStore(?:\.js)?['"]/
   if (!weatherImportPattern.test(src)) {
     throw new Error('weatherStore-Import in patrickMatcher.js nicht gefunden — Test-Regex anpassen.')
@@ -38,6 +42,12 @@ function patchSource(src, weatherDays) {
     weatherImportPattern,
     `function getWeatherDays() { return ${JSON.stringify(weatherDays ?? null)} }`
   )
+
+  const lineupImport = "import { getLineup } from './lineupStore.js'"
+  if (!out.includes(lineupImport)) {
+    throw new Error('lineupStore-Import in patrickMatcher.js nicht gefunden — Test anpassen.')
+  }
+  out = out.replace(lineupImport, () => `function getLineup() { return ${JSON.stringify(lineup)} }`)
 
   if (!out.includes('export const RESPONSES = [')) {
     if (!out.includes('const RESPONSES = [')) {
@@ -56,9 +66,10 @@ function patchSource(src, weatherDays) {
 
 // weatherDays: null (kein Feed geladen, Normalfall) oder ein Array von
 // Tagesobjekten im Shape, das describeWeatherDay() erwartet.
-async function loadMatcher(weatherDays) {
+// lineup: Standard ist das Archiv als fester Teststand.
+async function loadMatcher(weatherDays, lineup = LINEUP_ARCHIVE) {
   const src = fs.readFileSync(MATCHER_PATH, 'utf8')
-  const patched = patchSource(src, weatherDays)
+  const patched = patchSource(src, weatherDays, lineup)
   const tempPath = path.join(SRC_UTILS, `__patrickMatcher.test.${process.pid}.${seq++}.mjs`)
   fs.writeFileSync(tempPath, patched)
   try {
@@ -200,6 +211,43 @@ async function main() {
 
   check('Wetter-Varianten wiederholen sich nie direkt',
     noImmediateRepeat(() => matchWithWeather('wetter')?.text))
+
+  // ─── 5. Lineup aus dem Sheet ───────────────────────────────────────────
+  console.log('\n=== Lineup aus dem Sheet ===')
+  const { matchPatrick: matchEmpty } = await loadMatcher(null, { FRI: [], SAT: [] })
+  check('ohne neues Lineup nennt Patrick keine alte Spielzeit als aktuell',
+    /2026/.test(matchEmpty('wann spielt poolhead')?.text) && !/\d{2}:\d{2}/.test(matchEmpty('wann spielt poolhead')?.text))
+
+  const lineup = parseLineup(parseRows([
+    '"Tag","Name","Start","Ende","Genre","Herkunft","Foto","Late Night","Geheim"',
+    '"SA","Nachtband","23:30:00","00:30:00","","","","x",""',
+    '"Samstag","Spätband","00:30","","","","","",""',
+    '"FR","Frühe Band","16.30","17 Uhr","Punk","DE","ordner/Frueh.jpg","",""',
+    '"FR","Ohne Zeit","","","","","","",""',
+    '"FR","#REF!","18:00","","","","","",""',
+    '"Mo","Falscher Tag","18:00","","","","","",""',
+  ].join('\n')))
+  check('Bands landen am richtigen Tag, kaputte Zeilen fallen raus',
+    lineup.FRI.map(b => b.name).join() === 'Frühe Band,Ohne Zeit' && lineup.SAT.map(b => b.name).join() === 'Nachtband,Spätband')
+  check('Zeiten und Foto werden vereinheitlicht',
+    lineup.FRI[0].time === '16:30' && lineup.FRI[0].endTime === '17:00' && lineup.FRI[0].photo === '/bands/Frueh.jpg')
+  const slots = getScheduledBands(lineup)
+  const late = slots.find(b => b.name === 'Nachtband')
+  const later = slots.find(b => b.name === 'Spätband')
+  check('Slot über Mitternacht endet am Folgetag', late.end - late.start === 60 * 60 * 1000)
+  check('Slot nach Mitternacht zählt zur Nacht davor', later.start.getTime() === late.end.getTime())
+  check('Bands ohne Zeit lösen keine Erinnerung aus', !slots.some(b => b.name === 'Ohne Zeit'))
+  check('Sheet-Fehler werden erkannt, normale Namen nicht',
+    ['#REF!', '#NAME?', '#N/A', '#DIV/0!'].every(isSheetError) && !['Pommes', '#1 Burger'].some(isSheetError))
+
+  // ─── 6. "Folgt"-Hinweise ───────────────────────────────────────────────
+  console.log('\n=== Speisekarte & Merch noch offen ===')
+  for (const q of ["Was gibt's zu essen?", 'gibts pommes', 'ist was vegan']) {
+    check(`"${q}" -> Hinweis genau dann, wenn Speisekarte offen`,
+      /Speisekarte .* steht no ned fest/.test(matchPatrick(q)?.text) === !FESTIVAL_CONFIG.menuReady)
+  }
+  check('"gibts shirts" -> Hinweis genau dann, wenn Merch offen',
+    /in Arbeit/.test(matchPatrick('gibts shirts')?.text) === !FESTIVAL_CONFIG.merchReady)
 
   // ─── Ergebnis ───────────────────────────────────────────────────────────
   console.log(`\n${passed} OK, ${failed} FAIL`)

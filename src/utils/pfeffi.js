@@ -3,6 +3,8 @@
 // (Sheet "Pfeffi"), damit die Chance/Zähler nicht im Client manipulierbar
 // sind. Setup-Anleitung + Script-Quelltext: apps-script/pfeffi.gs
 
+import { FESTIVAL_CONFIG, FESTIVAL_DAYS } from './festivalConfig'
+
 const ENDPOINT_URL = 'https://script.google.com/macros/s/AKfycbwglcfSE7Doav6dvS_BV16isPJ5VaVR0O71nfVoh4b6j_KbeiIDR7UCWbIPdviEfRK2Iw/exec'
 
 export const PFEFFI_COOLDOWN_MS = 30 * 60 * 1000 // 30 Minuten — muss zu apps-script/pfeffi.gs passen
@@ -16,7 +18,7 @@ export const PFEFFI_REDEMPTION_WINDOW_MS = 30 * 60 * 1000
 // Letzter möglicher Zeitpunkt zum Würfeln: Samstagnacht macht die Bar
 // endgültig zu (keine Wiedereröffnung wie zwischen Freitag und Samstag) —
 // ab hier reicht die Zeit nicht mehr sicher für Würfeln + Weg zur Bar.
-export const PFEFFI_LAST_DRAW = new Date(2026, 7, 29, 23, 50, 0)
+export const PFEFFI_LAST_DRAW = new Date(`${FESTIVAL_DAYS[FESTIVAL_DAYS.length - 1].iso}T23:50:00`)
 
 // Bar-Öffnungszeiten — muss zu "FESTIVAL ZEITEN" in InfoScreen.jsx passen
 // (Einlass Festivalgelände bis Ende/00:00, an beiden Tagen). Tageswoche statt
@@ -104,8 +106,9 @@ export function isDelayedRedemption(ts) {
 // brechen wir ab, statt die App unbegrenzt warten zu lassen.
 const REQUEST_TIMEOUT_MS = 10000
 
-const STORAGE_WIN_KEY = 'pfeffi_win'
-const STORAGE_LAST_TRY_KEY = 'pfeffi_last_try'
+// Jahr im Key: ein Gewinn vom letzten Festival blockiert so nicht das nächste.
+const STORAGE_WIN_KEY = `pfeffi_win_${FESTIVAL_CONFIG.year}`
+const STORAGE_LAST_TRY_KEY = `pfeffi_last_try_${FESTIVAL_CONFIG.year}`
 
 /** Ist ein gespeicherter Gewinn über seine Einlösefrist hinaus? */
 export function isWinExpired(win) {

@@ -29,21 +29,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Bandfotos sind teils mehrere MB groß und wechseln öfter -> nicht vorab cachen,
-        // sondern erst beim Betrachten (runtimeCaching unten).
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
-        globIgnores: ['bands/**'],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.pathname.includes('/bands/'),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'band-photos',
-              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
+        // Alles vorab cachen, auch Band-/Merch-Fotos und Schriften (zusammen
+        // knapp 4 MB) — damit die App nach dem ersten Öffnen komplett offline geht.
+        // Neue Bandfotos deshalb vor dem Einchecken verkleinern (max. ~150 KB).
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,jpg,jpeg,webp,woff2}'],
       },
     }),
   ],

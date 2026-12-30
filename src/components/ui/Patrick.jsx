@@ -1,25 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
-import { LINEUP } from '../../data/lineup'
+import { getScheduledBands } from '../../utils/lineupStore'
 import { asset } from '../../utils/assetPath'
 import { usePatrick } from '../../context/usePatrick'
 import { matchPatrick, pickSuggestedQuestions } from '../../utils/patrickMatcher'
-import { getNow } from '../../utils/festivalConfig'
+import { FESTIVAL_DAYS, getNow } from '../../utils/festivalConfig'
 import { loadSeenSet, saveSeenSet } from '../../utils/persistedSet'
 import './Patrick.css'
-
-// ─── Alle Bands flach mit echtem Datum ───
-const FESTIVAL_DATES = { FRI: '2026-08-28', SAT: '2026-08-29' }
-
-function getAllBands() {
-  return Object.entries(LINEUP).flatMap(([day, bands]) =>
-    bands
-      .filter(b => !b.secret)
-      .map(b => {
-        const date = new Date(`${FESTIVAL_DATES[day]}T${b.time}:00`)
-        return { ...b, day, date }
-      })
-  )
-}
 
 // ─── Sprüche pro Trigger ───
 // 15/5 bekommen die tatsächliche Restzeit übergeben (nicht starr 15/5), weil die
@@ -149,10 +135,10 @@ function usePatrickAlerts(triggerPatrick) {
 
     function check() {
       const now = getNow()
-      const bands = getAllBands()
+      const bands = getScheduledBands().filter(b => !b.secret)
 
       for (const band of bands) {
-        const diff = (band.date - now) / 1000 / 60
+        const diff = (band.start - now) / 1000 / 60
         const tier = bandAlertTier(diff)
         if (tier === null) continue
 
@@ -186,7 +172,7 @@ function usePatrickAlerts(triggerPatrick) {
 }
 
 // ─── Feldküche-Reminder: Zeitfenster vor Schluss (22 Uhr) ───
-const FELDKUECHE_CLOSE = Object.values(FESTIVAL_DATES).map(date => new Date(`${date}T22:00:00`))
+const FELDKUECHE_CLOSE = FESTIVAL_DAYS.map(d => new Date(`${d.iso}T22:00:00`))
 
 const FELDKUECHE_ALERT_STORAGE_KEY = 'feldkueche-alert'
 

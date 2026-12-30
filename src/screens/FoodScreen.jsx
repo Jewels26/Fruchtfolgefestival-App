@@ -2,9 +2,12 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { IconFeldkueche, IconFestivalbar, IconZanzibar, IconWahrsagerzelt, IconMerch } from './FoodIcons'
-import { fetchEssen, ESSEN_POLL_INTERVAL, fetchGetraenke, GETRAENKE_POLL_INTERVAL, formatPrice } from '../utils/essen'
-import { fetchMerch, MERCH_POLL_INTERVAL } from '../utils/merch'
+import { essenSource, getraenkeSource, formatPrice } from '../utils/essen'
+import { merchSource } from '../utils/merch'
+import { useLiveSource } from '../utils/useLiveSource'
+import StaleNote from '../components/ui/StaleNote'
 import { asset } from '../utils/assetPath'
+import { FESTIVAL_CONFIG } from '../utils/festivalConfig'
 import './FoodScreen.css'
 
 // Merch läuft über einen eigenen Sheet-Tab (Größen/Preise/Ausverkauft je Produkt) —
@@ -69,6 +72,7 @@ const STANDS = [
       { name: 'Frisches Obst', tags: ['VEGAN'] },
     ],
     condiments: 'leckere Soßen von Münchner Kindl',
+    comingSoon: FESTIVAL_CONFIG.menuReady ? null : `Speisekarte ${FESTIVAL_CONFIG.year} folgt`,
   },
   {
     id: 'bar',
@@ -117,19 +121,6 @@ const STANDS = [
   },
 ]
 
-// ─── Sheet-Anbindung ───
-function useEssen() {
-  const [byStand, setByStand] = useState({})
-
-  useEffect(() => {
-    fetchEssen().then(setByStand)
-    const id = setInterval(() => fetchEssen().then(setByStand), ESSEN_POLL_INTERVAL)
-    return () => clearInterval(id)
-  }, [])
-
-  return byStand
-}
-
 function itemsForStand(stand, byStand, getraenkeItems) {
   if (stand.sheetManaged === false) return stand.items
   if (stand.sheetTab === 'getraenke') {
@@ -137,32 +128,6 @@ function itemsForStand(stand, byStand, getraenkeItems) {
   }
   const sheetItems = byStand[stand.name]
   return sheetItems && sheetItems.length > 0 ? sheetItems : stand.items
-}
-
-// ─── Getränke Sheet-Anbindung (Festivalbar) ───
-function useGetraenke() {
-  const [items, setItems] = useState([])
-
-  useEffect(() => {
-    fetchGetraenke().then(setItems)
-    const id = setInterval(() => fetchGetraenke().then(setItems), GETRAENKE_POLL_INTERVAL)
-    return () => clearInterval(id)
-  }, [])
-
-  return items
-}
-
-// ─── Merch Sheet-Anbindung ───
-function useMerch() {
-  const [bySize, setBySize] = useState({ hoodie: [], shirt: [], becherPrice: null })
-
-  useEffect(() => {
-    fetchMerch().then(setBySize)
-    const id = setInterval(() => fetchMerch().then(setBySize), MERCH_POLL_INTERVAL)
-    return () => clearInterval(id)
-  }, [])
-
-  return bySize
 }
 
 function StandIcon({ type }) {
@@ -239,7 +204,9 @@ function StandCard({ stand, items, onGoToMerch }) {
       {open && (
         <div className="stand-items fade-in">
           <div className="stand-divider" />
-          <ul className="stand-item-list">
+          {stand.comingSoon ? (
+            <p className="merch-sizes-empty">{stand.comingSoon}</p>
+          ) : <ul className="stand-item-list">
             {items.map((item, i) => (
               <li key={item.id ?? i} className={`stand-item ${item.available === false ? 'stand-item--unavailable' : ''}`}>
                 <div className="stand-item-left">
@@ -256,8 +223,8 @@ function StandCard({ stand, items, onGoToMerch }) {
                 </div>
               </li>
             ))}
-          </ul>
-          {stand.condiments && <p className="stand-condiments">+ {stand.condiments}</p>}
+          </ul>}
+          {!stand.comingSoon && stand.condiments && <p className="stand-condiments">+ {stand.condiments}</p>}
           {stand.note       && <p className="stand-note">{stand.note}</p>}
           {stand.cupNote    && <CupNote onGoToMerch={onGoToMerch} />}
         </div>
@@ -342,7 +309,12 @@ function MerchCard({ merchSizes, open, onToggle }) {
       {open && (
         <div className="stand-items fade-in">
           <div className="stand-divider" />
-          <div className="merch-products">
+          {!FESTIVAL_CONFIG.merchReady ? (
+            // Gleicher Anker wie das Becher-Produkt, damit der Link von der Bar ankommt
+            <p className="merch-sizes-empty" id={MERCH_BECHER_ANCHOR_ID}>
+              Merch für {FESTIVAL_CONFIG.year} ist in Arbeit
+            </p>
+          ) : <div className="merch-products">
             {MERCH_PRODUCTS.map(product => (
               <MerchProduct
                 key={product.key}
@@ -352,7 +324,7 @@ function MerchCard({ merchSizes, open, onToggle }) {
                 onOpenPhoto={(src, alt) => setLightbox({ src, alt })}
               />
             ))}
-          </div>
+          </div>}
         </div>
       )}
 
@@ -364,9 +336,17 @@ function MerchCard({ merchSizes, open, onToggle }) {
 }
 
 export default function FoodScreen() {
-  const byStand = useEssen()
-  const getraenkeItems = useGetraenke()
-  const merchSizes = useMerch()
+  const essen = useLiveSource(essenSource)
+  const getraenke = useLiveSource(getraenkeSource)
+  const merch = useLiveSource(merchSource)
+  const byStand = essen.data
+  const getraenkeItems = getraenke.data
+  const merchSizes = merch.data
+  // Ein gemeinsamer Hinweis: gezeigt wird der älteste Stand der nicht aktuellen Quellen
+  const staleSources = [essen, getraenke, merch].filter(s => s.stale)
+  const oldestStand = staleSources.every(s => s.updatedAt)
+    ? Math.min(...staleSources.map(s => s.updatedAt))
+    : null
 
   const [merchOpen, setMerchOpen] = useState(false)
   // Setzt merchOpen und merkt sich, dass danach noch gescrollt werden muss —
@@ -397,6 +377,8 @@ export default function FoodScreen() {
     <div className="screen food-screen fade-in">
       <h1 className="screen-title">STÄNDE</h1>
       <div className="screen-title-underline" />
+
+      <StaleNote stale={staleSources.length > 0} updatedAt={oldestStand} />
 
       <div className="stand-list">
         {STANDS.map(stand => (

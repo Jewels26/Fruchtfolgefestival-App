@@ -204,3 +204,22 @@
   border-color: #4a1a2a;
   animation: glow-flicker 2s ease-in-out infinite;
 }
+
+/* ── Rückblick, solange das neue Lineup noch nicht steht ── */
+.lineup-teaser {
+  text-align: center;
+  margin-bottom: var(--space-4);
+}
+
+.lineup-teaser-title {
+  font-family: var(--font-heading);
+  font-size: 1.6rem;
+  letter-spacing: 0.08em;
+  color: var(--color-heading);
+}
+
+.lineup-teaser-text {
+  font-size: var(--text-sm);
+  color: var(--color-body);
+  text-align: center;
+}

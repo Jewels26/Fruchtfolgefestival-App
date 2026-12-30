@@ -1,21 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { fetchFundsachen, FUNDSACHEN_POLL_INTERVAL } from '../utils/fundsachen'
+import { fundsachenSource } from '../utils/fundsachen'
+import { useLiveSource } from '../utils/useLiveSource'
+import { FESTIVAL_CONFIG, FESTIVAL_DAYS } from '../utils/festivalConfig'
+import StaleNote from '../components/ui/StaleNote'
 import { FESTIVAL_ABC, entrySearchText } from '../data/festivalABC'
 import { renderRichText } from '../utils/richText'
 import './InfoScreen.css'
-
-function useFundsachen() {
-  const [items, setItems] = useState([])
-
-  useEffect(() => {
-    fetchFundsachen().then(setItems)
-    const id = setInterval(() => fetchFundsachen().then(setItems), FUNDSACHEN_POLL_INTERVAL)
-    return () => clearInterval(id)
-  }, [])
-
-  return items
-}
 
 // ─── SUBCOMPONENTS ───
 
@@ -82,7 +73,7 @@ function OpeningHours() {
       <h3 className="info-section-title">FESTIVAL ZEITEN</h3>
       <div className="opening-hours">
         <div className="opening-day">
-          <span className="opening-day-label">FR 28.8.</span>
+          <span className="opening-day-label">{FESTIVAL_DAYS[0].label} {FESTIVAL_DAYS[0].short}</span>
           <div className="opening-times">
             <div className="opening-time-row">
               <span className="opening-time-name">Einlass Campingplatz</span>
@@ -104,7 +95,7 @@ function OpeningHours() {
         </div>
         <div className="opening-divider" />
         <div className="opening-day">
-          <span className="opening-day-label">SA 29.8.</span>
+          <span className="opening-day-label">{FESTIVAL_DAYS[1].label} {FESTIVAL_DAYS[1].short}</span>
           <div className="opening-times">
             <div className="opening-time-row">
               <span className="opening-time-name">Einlass Festivalgelände</span>
@@ -248,7 +239,7 @@ function FestivalABC({ deepLinkId }) {
 }
 
 function LostAndFound() {
-  const items = useFundsachen()
+  const { data: items, stale, updatedAt } = useLiveSource(fundsachenSource)
 
   return (
     <div className="card info-section-card">
@@ -257,8 +248,9 @@ function LostAndFound() {
       <p className="lost-found-hint">
         Gefundene Gegenstände können am <strong>Einlass</strong> abgeholt werden.
       </p>
+      <StaleNote stale={stale} updatedAt={updatedAt} />
       {items.length === 0 ? (
-        <p className="lost-found-empty">Noch keine Fundgegenstände gemeldet.</p>
+        !stale && <p className="lost-found-empty">Noch keine Fundgegenstände gemeldet.</p>
       ) : (
         <ul className="lost-found-list">
           {items.map(item => (
@@ -329,8 +321,8 @@ export default function InfoScreen() {
       <InfoRow
         icon="🎫"
         title="TICKETS"
-        text="Jetzt Tickets sichern für FFF 2026"
-        href="https://eventfrog.de/de/p/festivals/pop-rock/fruchtfolgefestival-2026-7428465056327708123.html"
+        text={`${FESTIVAL_CONFIG.dateText} ${FESTIVAL_CONFIG.year}: Blind-Bird-Tickets sichern`}
+        href={FESTIVAL_CONFIG.ticketUrl}
       />
       <MedicalRow />
       <InfoRow

@@ -2,6 +2,10 @@
 // Text-Blöcke unterstützen leichtes Markdown: **fett** und [Linktext](url).
 // type 'p' = Absatz, 'ul' = Liste, 'table' = Preistabelle (name/price Paare).
 
+import { FESTIVAL_CONFIG, FESTIVAL_DAYS } from '../utils/festivalConfig.js'
+
+const [FRIDAY, SATURDAY] = FESTIVAL_DAYS
+
 export const FESTIVAL_ABC = [
   {
     id: 'app',
@@ -19,7 +23,6 @@ export const FESTIVAL_ABC = [
     title: 'Anreise mit dem Auto',
     blocks: [
       { type: 'p', text: `Ihr wollt zu **Lindach 4, 82256 Fürstenfeldbruck**. Oder ihr klickt einfach hier: [Google Maps](https://maps.app.goo.gl/KjAxBuE5DELEcLXU8)` },
-      { type: 'p', text: `**Achtung, Baustelle!** Die **B471 ist von Inning her (also von der A96 kommend) bis Fürstenfeldbruck gesperrt**. Wer aus dem Süden anrollt, plant bitte um. Aus **nördlicher Richtung (Dachau, A8) kommt ihr ganz normal durch**. Aktuelle Infos zur Sperrung gibt's [hier bei der Stadt Fürstenfeldbruck](https://www.fuerstenfeldbruck.de/ffb/web.nsf/id/li_sperrung-b471.html).` },
     ],
   },
   {
@@ -30,7 +33,6 @@ export const FESTIVAL_ABC = [
       { type: 'p', text: `Wir lieben Menschen, die uns die Wiese nicht zuparken. Deshalb: **Wer öffentlich anreist, bekommt gegen Nachweis einen kleegrünen Welcome-Pfeffi.** Einfach das Öffi-Ticket am Einlass herzeigen und minzig begrüßt werden.` },
       { type: 'p', text: `**Aus München:** Mit der **S3 bis Maisach**, dort in den **Bus 873 Richtung Fürstenfeldbruck**, aussteigen an der Haltestelle „Lindach, Abzw.". Ab da einfach den Schildern folgen, verlaufen kann man sich eigentlich nur, wenn man's drauf anlegt.` },
       { type: 'p', text: `**Aus Fürstenfeldbruck:** Ebenfalls der **Bus 873**, nur in die andere Richtung (nach Maisach). Auch hier: „Lindach, Abzw."` },
-      { type: 'p', text: `**Wichtig: Bitte NICHT die S4 nach Fürstenfeldbruck nehmen!** An genau dem Wochenende ist die Strecke gesperrt, der Bahnhof Fürstenfeldbruck wird nicht von der S-Bahn angefahren, es gibt Schienenersatzverkehr. Alle Details dazu bei der [S-Bahn München](https://www.s-bahn-muenchen.de/de/fahren/baustellen/s4). Nehmt lieber die S3 über Maisach.` },
     ],
   },
   {
@@ -129,8 +131,8 @@ export const FESTIVAL_ABC = [
     title: 'Einlass & Einlasszeiten',
     blocks: [
       { type: 'ul', items: [
-        `**Freitag:** Camping ab 14:00 Uhr, Festivalgelände ab 16:00 Uhr`,
-        `**Samstag:** Festivalgelände ab 12:00 Uhr`,
+        `**Freitag, ${FRIDAY.short}:** Camping ab 14:00 Uhr, Festivalgelände ab 16:00 Uhr`,
+        `**Samstag, ${SATURDAY.short}:** Festivalgelände ab 12:00 Uhr`,
         `**Schluss:** an **beiden** Tagen jeweils um **00:00 Uhr**`,
       ] },
       { type: 'p', text: `Ja, auch am Freitag ist um Mitternacht Feierabend auf der Bühne. Das ist keine Schikane, sondern der Lärmschutz – und der ist auf dem Land ein besonders lichtempfindliches Pflänzchen. Rundherum wohnen Menschen, die morgens die Kühe nicht auf „später" stellen können. Wir wollen nächstes Jahr wiederkommen, und dafür halten wir uns brav an die Uhr.` },
@@ -152,7 +154,7 @@ export const FESTIVAL_ABC = [
     letter: 'E',
     title: 'Essen',
     blocks: [
-      { type: 'p', text: `Kein Mensch soll bei uns hungrig durch die Reihen wanken. Es gibt:` },
+      { type: 'p', text: `Kein Mensch soll bei uns hungrig durch die Reihen wanken. ${FESTIVAL_CONFIG.menuReady ? 'Es gibt:' : `Die Speisekarte ${FESTIVAL_CONFIG.year} folgt noch, beim letzten Mal gab es:`}` },
       { type: 'ul', items: [`Gegrilltes`, `Hot Dogs`, `Pommes`, `Falafel`] },
       { type: 'p', text: `**Alles auch vegetarisch und vegan**: bei uns muss keiner traurig am Salatblatt knabbern. Preislich bewegen wir uns zwischen **3 und 6 Euro**.` },
       { type: 'p', text: `**Allergien?** Fragt einfach beim Personal am Stand nach, die wissen Bescheid und helfen euch gerne weiter.` },
@@ -266,9 +268,7 @@ export const FESTIVAL_ABC = [
     letter: 'L',
     title: 'Line-up',
     blocks: [
-      { type: 'p', text: `**Freitag, 28.08.** Heckspoiler (AT) · Wuolja (ES) · AKaRinde · Powasser & Moskau78 · Fritz Sauerkraut – Late Night Special: **DNVZ**` },
-      { type: 'p', text: `**Samstag, 29.08.** Skraeckoedlan (SE) · Poolhead · Señorez Cabronez (ES) · Odysseus · Dessert Oracle · Fromage vom Arsch · Träsh · Räckler · Orchid Tribe · **Mad Mother**` },
-      { type: 'p', text: `Die genauen Spielzeiten findet ihr im **Timetable auf unserer Startseite, bei Instagram oder auf unserer App**.` },
+      { type: 'p', text: `Alle Bands und Spielzeiten für ${FESTIVAL_CONFIG.year} findet ihr im **Lineup-Tab**, sobald sie feststehen.` },
     ],
   },
   {
@@ -276,6 +276,7 @@ export const FESTIVAL_ABC = [
     letter: 'M',
     title: 'Merch',
     blocks: [
+      ...(FESTIVAL_CONFIG.merchReady ? [] : [{ type: 'p', text: `**Merch für ${FESTIVAL_CONFIG.year} ist in Arbeit.**` }]),
       { type: 'p', text: `Bandmerch? Selbstverständlich. Direkt von den Künstler:innen, direkt in eure Sammlung.` },
       { type: 'p', text: `Und von uns? Sagen wir mal so: **Es könnte sein, dass da noch das eine oder andere fruchtige Gimmick am Stand liegt.** Mehr verraten wir nicht. Guckt einfach vorbei, bevor es weg ist. (Denkt an **B wie Bargeld**.)` },
       { type: 'p', text: `Ganz kein Geheimnis: unser **Festivalbecher**. Den braucht ihr sowieso für Longdrink, Diskoschorle & Co. (siehe **P wie Pfand**) — schön ist er obendrein.` },
@@ -359,13 +360,8 @@ export const FESTIVAL_ABC = [
     letter: 'T',
     title: 'Tickets',
     blocks: [
-      { type: 'p', text: `Tickets gibt's bei [Eventfrog](https://eventfrog.de/de/p/festivals/pop-rock/fruchtfolgefestival-2026-7428465056327708123.html):` },
-      { type: 'ul', items: [
-        `**2-Tagesticket inkl. Camping:** 50,48 € (Gesamtpreis inkl. Gebühren)`,
-        `**Tageskarte Freitag:** 28,75 € (Gesamtpreis inkl. Gebühren)`,
-        `**Tageskarte Samstag:** 37,03 € (Gesamtpreis inkl. Gebühren)`,
-      ] },
-      { type: 'p', text: `**Der Online-Verkauf endet am Donnerstag, 27.08.2026 um 18:00 Uhr.**` },
+      { type: 'p', text: `Das nächste Fruchtfolgefestival steigt am **${FESTIVAL_CONFIG.dateText} ${FESTIVAL_CONFIG.year}**.` },
+      { type: 'p', text: `**Blind-Bird-Tickets** gibt's schon jetzt in [unserem Ticketshop](${FESTIVAL_CONFIG.ticketUrl}). Preis und Details stehen direkt dort.` },
     ],
   },
   {

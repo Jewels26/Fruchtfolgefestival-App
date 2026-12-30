@@ -1,4 +1,6 @@
-import { LINEUP } from '../data/lineup.js'
+import { LINEUP_ARCHIVE, LINEUP_ARCHIVE_YEAR } from '../data/lineup.js'
+import { FESTIVAL_CONFIG, FESTIVAL_DAYS } from './festivalConfig.js'
+import { getLineup } from './lineupStore.js'
 import { getWeatherDays } from './weatherStore.js'
 
 // ─── PATRICK MATCHER — Keyword-basiertes Antwort-System ───
@@ -44,11 +46,11 @@ const RESPONSES = [
   // ── Anreise & Location ──────────────────────────────────────────────
   {
     keywords: ['wo ist das festival', 'adresse', 'location', 'lindach', 'anfahrt', 'navigation', 'maps', 'wie finde ich das', 'hinkommen', 'wegbeschreibung'],
-    text: `Lindach 4, 82256 Fürstenfeldbruck. Ins Navi tippen, do bist. Parken und Camping is ausgeschildert. Achtung Baustelle: D'B471 is von Inning her, also von der A96 kommend, bis FFB gsperrt. Aus'm Süden plant lieber um. Von Norden, Dachau, A8, kimmst ganz normal durch. 🗺️`,
+    text: `Lindach 4, 82256 Fürstenfeldbruck. Ins Navi tippen, do bist. Parken und Camping is ausgeschildert. 🗺️`,
   },
   {
-    keywords: ['bus', 'öpnv', 'bahn', 's-bahn', 'zug', 'öffentlich', 'mvv', 'ohne auto', 'kein führerschein', 's4', 'bahnhof gesperrt'],
-    text: `Wichtig: NED d'S4 nach Fürstenfeldbruck nehma, an dem Wochenend is da Bahnhof gsperrt, Schienenersatzverkehr. Nimm liaba d'S3 bis Maisach, dann in'n Bus 873 Richtung Fürstenfeldbruck, aussteign bei "Lindach, Abzw." Von Fürstenfeldbruck aus geht's mim gleichen Bus 873, nur in d'andere Richtung. Und wer öffentlich kimmt, kriagt am Einlass sogar an kleegrünen Welcome-Pfeffi. 🚌`,
+    keywords: ['bus', 'öpnv', 'bahn', 's-bahn', 'zug', 'öffentlich', 'mvv', 'ohne auto', 'kein führerschein', 's4', 's3'],
+    text: `Nimm d'S3 bis Maisach, dann in'n Bus 873 Richtung Fürstenfeldbruck, aussteign bei "Lindach, Abzw." Von Fürstenfeldbruck aus geht's mim gleichen Bus 873, nur in d'andere Richtung. Und wer öffentlich kimmt, kriagt am Einlass sogar an kleegrünen Welcome-Pfeffi. 🚌`,
   },
   {
     keywords: ['parken', 'parkplatz', 'auto', 'fahren'],
@@ -86,21 +88,21 @@ const RESPONSES = [
   },
   {
     keywords: ['letztes jahr', '2025', 'vorjahr', 'erstes festival'],
-    text: `Rund 150 Leid. DNVZ kam extra aus Frankfurt, Violent Rainbows ham obends d'Afterparty g'schmissen, d'Zanzibar hat so manchem die Leber ruiniert. Wetter war wia bestellt.`,
+    text: `2025, unser erstes Mal: Rund 150 Leid. DNVZ kam extra aus Frankfurt, Violent Rainbows ham obends d'Afterparty g'schmissen, d'Zanzibar hat so manchem die Leber ruiniert. Wetter war wia bestellt.`,
   },
 
   // ── Diesjährige Fruchtfolge ─────────────────────────────────────────
   {
     keywords: ['klee', 'welche frucht', 'dieses jahr', 'heuer', 'frucht 2026'],
-    text: `Heuer is Klee dran. Drum is im Logo a Klee. Klee bindet Stickstoff, bringt's Feld in Schwung und macht den Boden besser für die nächste Frucht. Läuft. 🍀`,
+    text: `2026 war Klee dran. Wos ${FESTIVAL_CONFIG.year} aufs Feld kimmt, des entscheidet da Joe. Klee bindet Stickstoff, bringt's Feld in Schwung und macht den Boden besser für die nächste Frucht. Läuft. 🍀`,
   },
   {
     keywords: ['warum klee', 'klee logo', 'logo bedeutung'],
-    text: `Weil grad Klee auf'm Feld is. Ganz einfach. Glück bringt's halt a no, sagt ma. 🍀`,
+    text: `Weil 2026 Klee auf'm Feld war. Ganz einfach. Glück bringt's halt a no, sagt ma. 🍀`,
   },
   {
     keywords: ['frucht 2025', 'hopfen', 'letztes jahr frucht'],
-    text: `Letztes Jahr war Hopfen dran. Heuer Klee. Wos kimmt nächstes Jahr? Frag den Joe.`,
+    text: `2025 war Hopfen dran, 2026 Klee. Und ois nächstes? Frag den Joe.`,
   },
   {
     keywords: ['nächste frucht', 'frucht 2027'],
@@ -111,8 +113,8 @@ const RESPONSES = [
   {
     keywords: ['lineup', 'programm', 'bands', 'acts', 'wer spielt', 'welche bands'],
     texts: [
-      `Im Lineup-Tab findst alle Bands mit Uhrzeiten.`,
-      `Mia ham heuer wieder a guade Mischung. Lokal, Nische, und a paar wo'st gar ned woißt warum'st die magst – bis du's hörst. Schau ins Lineup-Tab.`,
+      `Im Lineup-Tab findst alle Bands mit Uhrzeiten, sobald's feststengan.`,
+      `Mia schaun imma auf a guade Mischung. Lokal, Nische, und a paar wo'st gar ned woißt warum'st die magst – bis du's hörst. Schau ins Lineup-Tab.`,
     ],
   },
   {
@@ -158,7 +160,7 @@ const RESPONSES = [
   },
   {
     keywords: ['wuolja'],
-    text: `Stoner Rock, kemma extra aus Spanien zu uns eig'flogn. Neu heuer im Lineup. Freu mi scho. 🎸`,
+    text: `Stoner Rock, kemma extra aus Spanien zu uns eig'flogn. 2026 warn's des erste Moi dabei. 🎸`,
   },
   {
     keywords: ['orchid tribe', 'orchid'],
@@ -231,6 +233,7 @@ const RESPONSES = [
 
   // ── Essen ───────────────────────────────────────────────────────────
   {
+    topic: 'menu',
     keywords: ['essen', 'food', 'hunger', 'snack', 'speisekarte', 'futtern', 'mampfen', 'fressen', 'happa'],
     texts: [
       `Im Food-Tab steht ois. Kurz: Bratwurst (Fleisch / Veggie / Vegan), Hotdog, Chilidog, Falafel, Pommes, Chili Cheese Fries, Maiskolben, Obst.`,
@@ -250,22 +253,27 @@ const RESPONSES = [
     text: `D'Feldküche hat auf: Freitag 16 bis 22 Uhr, Samstag 12 bis 22 Uhr. Danach bleibt da Magen leer, oder greift zu Pfeffi und Zanzibar. 🍽️`,
   },
   {
+    topic: 'menu',
     keywords: ['vegan', 'vegetarisch', 'veggie', 'pflanzlich'],
     text: `Geht. Bratwurst gibt's a vegan und veggie, Falafel sowieso. Pommes, Mais, Obst eh klar.`,
   },
   {
+    topic: 'menu',
     keywords: ['bratwurst', 'grillwurst', 'semmel'],
     text: `Fleisch, Veggie oder vegan. Getrennte Grills. Dazu gibt's leckere Soßen von Münchner Kindl. 🌭`,
   },
   {
+    topic: 'menu',
     keywords: ['hotdog', 'hot dog', 'chilidog'],
     text: `Hotdog: Röstzwiebeln, Pickles, Käse, Jalapeños. Chilidog: dasselbe plus Chili sin Carne. 🌶️`,
   },
   {
+    topic: 'menu',
     keywords: ['falafel', 'falafelsandwich'],
     text: `Falafelsandwich. Vegan. Macht satt. 🧆`,
   },
   {
+    topic: 'menu',
     keywords: ['pommes', 'chili cheese fries'],
     text: `Pommes oder Chili Cheese Fries. Frisch aus da Doppelfritteuse. 🍟`,
   },
@@ -355,7 +363,7 @@ const RESPONSES = [
   },
   {
     keywords: ['schlafsack', 'isomatte', 'matratze'],
-    text: `Mitnehma. Auch im August kann's nachts frischer wern.`,
+    text: `Mitnehma. Auch im Spätsommer kann's nachts frischer wern.`,
   },
   {
     keywords: ['cannabis', 'gras', 'kiffen', 'weed', 'joint'],
@@ -449,12 +457,13 @@ const RESPONSES = [
 
   // ── Merch & Tickets ─────────────────────────────────────────────────
   {
+    topic: 'merch',
     keywords: ['merch', 'shirt', 'shirts', 't-shirt', 't-shirts', 'merchandise'],
     text: `Bandmerch betreuen d'Bands selber nach ihrem Auftritt, direkt von eahna, direkt in dei Sammlung. Und von uns? Es könnt sei dass da no des ein oder andere fruchtige Gimmick am Stand liegt. Mehr verrat i ned, guck vorbei bevor's weg is. Denk an Bargeld. 🛍️`,
   },
   {
     keywords: ['ticket', 'eintrittskarte', 'eintritt', 'vorverkauf', 'was kostet ein ticket', 'was kostet das ticket', 'ticketpreis', 'wie teuer ist ein ticket'],
-    text: `Gibt's bei Eventfrog. 2-Tagesticket inkl. Camping: 50,48 €. Tageskarte Freitag: 28,75 €. Tageskarte Samstag: 37,03 € (Gesamtpreis inkl. Gebühren). Online-Verkauf endet Donnerstag, 27.08.2026 um 18 Uhr. 🎟️`,
+    text: `Blind-Bird-Tickets für ${FESTIVAL_CONFIG.year} gibt's scho! Geh in'n Info-Tab und tipp auf "Tickets", do steht a da Preis. 🎟️`,
   },
   {
     keywords: ['spende', 'spenden', 'unterstützen', 'fördern'],
@@ -670,7 +679,7 @@ const RESPONSES = [
   // ── Sonstiges ───────────────────────────────────────────────────────
   {
     keywords: ['packliste', 'was mitbringen', 'einpacken', 'ausrüstung'],
-    text: `Regenjacke – Bayern im August. Sonnencreme. Bequeme Schuach. Powerbank. A bissl Bargeld. Wer campt: Schlafsack und Iso.`,
+    text: `Regenjacke – Bayern im September. Sonnencreme. Bequeme Schuach. Powerbank. A bissl Bargeld. Wer campt: Schlafsack und Iso.`,
   },
   {
     keywords: ['hund', 'haustier', 'tier'],
@@ -706,7 +715,7 @@ const RESPONSES = [
   },
   {
     keywords: ['nächstes jahr', '2027', 'nächste mal', 'wieder kommen'],
-    text: `Solang d'Fruchtfolge passt: ja. Schau auf den Social-Media-Kanälen. 🌾`,
+    text: `Freili! Am ${FESTIVAL_CONFIG.dateText} ${FESTIVAL_CONFIG.year} geht's wieder los. Blind-Bird-Tickets findst im Info-Tab. 🌾`,
   },
 
   // ── Patrick selbst ──────────────────────────────────────────────────
@@ -970,7 +979,17 @@ const NORMALIZED_RESPONSES = RESPONSES.map(r => ({
   keywords: r.keywords.map(normalize),
   text: r.text,
   texts: r.texts,
+  topic: r.topic,
 }))
+
+// Solange Speisekarte/Merch fürs neue Jahr nicht stehen, ersetzen diese Antworten
+// alle Einträge mit passendem `topic` (Schalter in festivalConfig.js).
+const NOT_READY = {
+  menu: !FESTIVAL_CONFIG.menuReady &&
+    `D'Speisekarte ${FESTIVAL_CONFIG.year} steht no ned fest. ${LINEUP_ARCHIVE_YEAR} gab's Bratwurst, Hotdog, Falafel und Pommes, a vegan und veggie. Schau später nomoi in'n Stände-Tab. 🌭`,
+  merch: !FESTIVAL_CONFIG.merchReady &&
+    `Merch für ${FESTIVAL_CONFIG.year} is no in Arbeit. Schau später nomoi in'n Stände-Tab. 🛍️`,
+}
 
 // ─── Wiederholungssperre für Zufallsantworten ──────────────────────────────
 // Verhindert, dass dieselbe Variante zweimal direkt hintereinander kommt.
@@ -993,11 +1012,11 @@ function pickNoRepeat(arr, key, store) {
 
 // ─── Lineup-aware Band-Zeit-Lookup ──────────────────────────────────────────
 
-const DAY_LABEL = { FRI: 'Freitag (28.8.)', SAT: 'Samstag (29.8.)' }
+const DAY_LABEL = Object.fromEntries(FESTIVAL_DAYS.map(d => [d.key, `${d.name} (${d.short})`]))
 
 // For each band, keep only name words >= 4 chars as search tokens (filters
 // out short connectors like "von", "and" etc. that could cause false matches).
-const BAND_LOOKUP = Object.entries(LINEUP).flatMap(([day, bands]) =>
+const toLookup = lineup => Object.entries(lineup).flatMap(([day, bands]) =>
   bands.map(b => ({
     normWords: wordsOf(normalize(b.name)).filter(w => w.length >= 4),
     name: b.name,
@@ -1006,6 +1025,21 @@ const BAND_LOOKUP = Object.entries(LINEUP).flatMap(([day, bands]) =>
     secret: b.secret ?? false,
   }))
 ).filter(b => b.normWords.length > 0)
+
+const ARCHIVE_LOOKUP = toLookup(LINEUP_ARCHIVE)
+
+function findBand(lookup, inputWords) {
+  let bestBand = null
+  let bestScore = 0
+  for (const band of lookup) {
+    const matches = band.normWords.filter(w => inputWords.includes(w)).length
+    if (matches > bestScore) {
+      bestScore = matches
+      bestBand = band
+    }
+  }
+  return bestBand
+}
 
 const TIME_QUERY_WORDS = new Set([
   'wann', 'uhrzeit', 'uhr', 'spielt', 'spielen', 'auftritt',
@@ -1019,18 +1053,14 @@ function matchBandTime(input) {
 
   if (!inputWords.some(w => TIME_QUERY_WORDS.has(w))) return null
 
-  let bestBand = null
-  let bestScore = 0
+  // Lineup bei jeder Frage frisch lesen — es kommt live aus dem Sheet
+  const bestBand = findBand(toLookup(getLineup()), inputWords)
 
-  for (const band of BAND_LOOKUP) {
-    const matches = band.normWords.filter(w => inputWords.includes(w)).length
-    if (matches > 0 && matches > bestScore) {
-      bestScore = matches
-      bestBand = band
-    }
+  if (!bestBand) {
+    const past = findBand(ARCHIVE_LOOKUP, inputWords)
+    if (!past) return null
+    return { text: `${past.name} hat ${LINEUP_ARCHIVE_YEAR} bei uns g'spielt. Fürs Lineup ${FESTIVAL_CONFIG.year} woaß i no nix davon, schau ab und zu in'n Lineup-Tab. 🎸` }
   }
-
-  if (!bestBand) return null
 
   if (bestBand.secret) {
     const secretResponses = [
@@ -1041,6 +1071,9 @@ function matchBandTime(input) {
   }
 
   const day = DAY_LABEL[bestBand.day]
+  if (!bestBand.time) {
+    return { text: `${bestBand.name} spielt am ${day}. D'genaue Uhrzeit steht no ned fest. 🎸` }
+  }
   const timeResponses = [
     `${bestBand.name} spielt am ${day} um ${bestBand.time} Uhr. 🎸`,
     `${bestBand.name} is am ${day} um ${bestBand.time} Uhr dran. Da wär i dabei! 🤘`,
@@ -1066,7 +1099,7 @@ function describeWeatherDay(d) {
 
   if (condition === 'gewitter') return pickW(key('gewitter'), [
     `${dayName}: ${temp}°C und Gewitter im Anmarsch. ${icon} Wenn's blitzt kurz unterm Dach — danach wieder raus. Des Festival geht trotzdem weiter. 🤘`,
-    `${dayName} könnt ruppig werden — ${temp}°C, Gewitter möglich (${rain}%). ${icon} Aber des is Bayern im August, ned überraschend.`,
+    `${dayName} könnt ruppig werden — ${temp}°C, Gewitter möglich (${rain}%). ${icon} Aber des is Bayern im September, ned überraschend.`,
   ])
 
   if (rain >= 65) return pickW(key('rain-high'), [
@@ -1090,7 +1123,7 @@ function describeWeatherDay(d) {
   ])
 
   if (temp < 18) return pickW(key('cool'), [
-    `${dayName}: ${temp}°C, ${condition} ${icon}. Bissl frisch für August — abends pack was Wärmeres ei, auf'm Feld zieht's.`,
+    `${dayName}: ${temp}°C, ${condition} ${icon}. Bissl frisch — abends pack was Wärmeres ei, auf'm Feld zieht's.`,
     `${dayName} wird frisch — nur ${temp}°C, ${condition}. ${icon} A Pulli für später is koa schlechte Idee.`,
   ])
 
@@ -1163,6 +1196,7 @@ export function matchPatrick(input) {
   }
 
   if (!bestEntry) return null
+  if (NOT_READY[bestEntry.topic]) return { text: NOT_READY[bestEntry.topic] }
   if (bestEntry.texts && bestEntry.texts.length > 0) {
     return { text: pickNoRepeat(bestEntry.texts, bestEntry, lastPickByEntry) }
   }

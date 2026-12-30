@@ -14,6 +14,9 @@
     "deploy": "npm run build:ghpages && gh-pages -d dist"
   },
   "dependencies": {
+    "@fontsource/bebas-neue": "^6.0.1",
+    "@fontsource/dm-sans": "^6.0.2",
+    "@fontsource/metal-mania": "^6.0.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-router-dom": "^7.14.0"

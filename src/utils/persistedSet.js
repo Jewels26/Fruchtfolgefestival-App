@@ -3,7 +3,10 @@
 // localStorage kann fehlschlagen (privates Fenster, Speicher voll) — dann
 // kommt die Meldung im schlimmsten Fall nochmal, die App bricht aber nicht ab.
 
-const PREFIX = 'fff2026:seen:'
+import { FESTIVAL_CONFIG } from './festivalConfig'
+
+// Jahr im Key, damit Band- und Ankündigungs-IDs jedes Jahr neu starten können
+const PREFIX = `fff${FESTIVAL_CONFIG.year}:seen:`
 
 export function loadSeenSet(key) {
   try {

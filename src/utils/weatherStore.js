@@ -1,28 +1,20 @@
-import { useState, useEffect } from 'react'
-import { isTestMode } from './festivalConfig'
+import { useSyncExternalStore } from 'react'
+import { FESTIVAL_DAYS, TEST_WEEKEND_LEAD_DAYS, isTestMode, shiftIso, toIso } from './festivalConfig.js'
 
 const LAT = 48.20
 const LON = 11.27
+const FORECAST_DAYS_AHEAD = 15 // Open-Meteo liefert heute + 15 Tage
+const REFRESH_MS = 30 * 60 * 1000
+const CACHE_KEY = 'fff:weather'
 
-// Echte Festivaltage vs. Testwochenende (siehe festivalConfig.js) — bei
-// Testmodus zeigt die Wetterkarte die kurzfristig zuverlässige Vorhersage
-// fürs echte Testwochenende statt einer 14 Tage vorausgesagten (kaum
-// belastbaren) Prognose für die echten Festivaltage.
-const DATE_RANGES = {
-  festival: {
-    start: '2026-08-28', end: '2026-08-29',
-    labels: {
-      '2026-08-28': ['FR 28.8.', 'Freitag'],
-      '2026-08-29': ['SA 29.8.', 'Samstag'],
-    },
-  },
-  test: {
-    start: '2026-08-14', end: '2026-08-15',
-    labels: {
-      '2026-08-14': ['FR 14.8.', 'Freitag'],
-      '2026-08-15': ['SA 15.8.', 'Samstag'],
-    },
-  },
+// Im Testmodus zeigt die Wetterkarte die Vorhersage fürs echte Testwochenende
+// (siehe festivalConfig.js) statt für die noch fernen Festivaltage.
+function getDays(testMode) {
+  return FESTIVAL_DAYS.map(d => {
+    const iso = testMode ? shiftIso(d.iso, -TEST_WEEKEND_LEAD_DAYS) : d.iso
+    const [, month, day] = iso.split('-').map(Number)
+    return { iso, label: `${d.label} ${day}.${month}.`, dayName: d.name }
+  })
 }
 
 function wmoToDisplay(code) {
@@ -37,71 +29,107 @@ function wmoToDisplay(code) {
   return                  { condition: 'gewitter',        icon: '⛈️' }
 }
 
-// ─── Shared module-level cache ───
-let cache = null
-let cachedForTestMode = null
+function readCache(startIso) {
+  try {
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY))
+    return cached?.days?.[0]?.date === startIso ? cached : null
+  } catch {
+    return null
+  }
+}
+
+function writeCache(days, at) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ days, at }))
+  } catch {
+    // s. sheet.js — dann eben ohne Offline-Stand
+  }
+}
+
+// ─── Shared module-level state ───
+// status: 'loading' | 'ready' | 'too-early' | 'over' | 'unavailable'
+// days ist NUR gesetzt, wenn es echte Vorhersagewerte gibt — nie Platzhalter.
+let state = { status: 'loading', days: null, updatedAt: null, stale: false, availableFrom: null }
+let loadedForTestMode = null
 const listeners = new Set()
 
-function notify() {
-  for (const cb of listeners) cb(cache)
+function setState(next) {
+  state = { days: null, updatedAt: null, stale: false, availableFrom: null, ...next }
+  for (const cb of listeners) cb()
 }
 
-function fetchWeather() {
+async function loadWeather() {
   const testMode = isTestMode()
-  cachedForTestMode = testMode
-  const range = testMode ? DATE_RANGES.test : DATE_RANGES.festival
+  loadedForTestMode = testMode
+  const days = getDays(testMode)
+  const start = days[0].iso
+  const end = days[days.length - 1].iso
+  const today = toIso(new Date())
+  const availableFrom = shiftIso(end, -FORECAST_DAYS_AHEAD)
 
-  fetch(
-    `https://api.open-meteo.com/v1/forecast` +
-    `?latitude=${LAT}&longitude=${LON}` +
-    `&daily=temperature_2m_max,precipitation_probability_max,windspeed_10m_max,weathercode` +
-    `&timezone=Europe%2FBerlin` +
-    `&start_date=${range.start}&end_date=${range.end}`
-  )
-    .then(r => r.json())
-    .then(data => {
-      const times = data?.daily?.time
-      if (!times?.length) return
-      cache = times.map((date, i) => {
-        const [label, dayName] = range.labels[date] ?? [date, '']
-        return {
-          date,
-          label,
-          dayName,
-          temp: Math.round(data.daily.temperature_2m_max[i]),
-          rain: data.daily.precipitation_probability_max[i] ?? 0,
-          wind: Math.round(data.daily.windspeed_10m_max[i]),
-          ...wmoToDisplay(data.daily.weathercode[i]),
-        }
-      })
-      notify()
+  if (today > end) return setState({ status: 'over' })
+  if (today < availableFrom) return setState({ status: 'too-early', availableFrom })
+
+  const cached = readCache(start)
+  if (cached) setState({ status: 'ready', days: cached.days, updatedAt: cached.at })
+
+  try {
+    const res = await fetch(
+      `https://api.open-meteo.com/v1/forecast` +
+      `?latitude=${LAT}&longitude=${LON}` +
+      `&daily=temperature_2m_max,precipitation_probability_max,windspeed_10m_max,weathercode` +
+      `&timezone=Europe%2FBerlin` +
+      `&start_date=${start}&end_date=${end}`
+    )
+    if (!res.ok) throw new Error(`Wetter-Abruf fehlgeschlagen: ${res.status}`)
+    const { daily } = await res.json()
+    const result = days.flatMap(({ iso, label, dayName }) => {
+      const i = daily.time.indexOf(iso)
+      if (i < 0 || daily.temperature_2m_max[i] == null || daily.weathercode[i] == null) return []
+      return [{
+        date: iso,
+        label,
+        dayName,
+        temp: Math.round(daily.temperature_2m_max[i]),
+        rain: daily.precipitation_probability_max[i] ?? 0,
+        wind: Math.round(daily.windspeed_10m_max[i] ?? 0),
+        ...wmoToDisplay(daily.weathercode[i]),
+      }]
     })
-    .catch(() => {})
+    if (!result.length) throw new Error('Wetter-Antwort ohne Werte')
+    if (testMode !== isTestMode()) return
+    const at = Date.now()
+    writeCache(result, at)
+    setState({ status: 'ready', days: result, updatedAt: at })
+  } catch (err) {
+    console.warn('[weather]', err)
+    if (testMode !== isTestMode()) return
+    setState(cached
+      ? { status: 'ready', days: cached.days, updatedAt: cached.at, stale: true }
+      : { status: 'unavailable', stale: true })
+  }
 }
 
-// Start fetch immediately when module is first imported
-fetchWeather()
-
-// Testmodus kann sich zur Laufzeit ändern (Sheet-Flag, siehe festivalConfig.js)
-// — neu abfragen, sobald sich der Modus tatsächlich geändert hat.
 if (typeof window !== 'undefined') {
+  loadWeather()
+  setInterval(loadWeather, REFRESH_MS)
+  window.addEventListener('online', loadWeather)
+  // Testmodus kann sich zur Laufzeit ändern (Sheet-Flag, siehe festivalConfig.js)
   setInterval(() => {
-    if (isTestMode() !== cachedForTestMode) fetchWeather()
+    if (isTestMode() !== loadedForTestMode) loadWeather()
   }, 60 * 1000)
 }
 
-// Synchronous read — returns null until fetch resolves
+/** Echte Vorhersagetage oder null (fürs Patrick-Matching). */
 export function getWeatherDays() {
-  return cache
+  return state.days
 }
 
-// React hook — re-renders when data arrives oder bei Testmodus-Wechsel neu abgefragt wird
+function subscribe(cb) {
+  listeners.add(cb)
+  return () => listeners.delete(cb)
+}
+
 export function useWeather() {
-  const [days, setDays] = useState(() => cache)
-  useEffect(() => {
-    const cb = data => setDays(data)
-    listeners.add(cb)
-    return () => listeners.delete(cb)
-  }, [])
-  return days
+  return useSyncExternalStore(subscribe, () => state)
 }

@@ -1,12 +1,44 @@
-// ─── FESTIVAL-ZEITRAUM — zentrale Quelle ───
-// Wird von HomeScreen (Countdown) und GluecksPfeffiScreen (Festival-Fenster
-// für Glücks-Pfeffi) gemeinsam genutzt. Muss zu festival_start/festival_end
-// im Pfeffi-Sheet passen (siehe apps-script/pfeffi.gs).
+// ─── FESTIVAL-ZEITRAUM — einzige Quelle für Datum & Jahr ───
+// Fürs nächste Festival NUR diesen Block anpassen: Countdown, Wetter, Lineup,
+// Patrick, Info-Tab und Glücks-Pfeffi leiten alles hiervon ab.
+// Einzige Ausnahme: festival_start/festival_end im Pfeffi-Sheet (siehe
+// apps-script/pfeffi.gs) müssen von Hand mitgezogen werden.
+const DAYS = [
+  { key: 'FRI', label: 'FR', name: 'Freitag', iso: '2027-09-03' },
+  { key: 'SAT', label: 'SA', name: 'Samstag', iso: '2027-09-04' },
+]
+const LAST_DAY_ISO = '2027-09-05' // Sonntag: nur noch Abbau, Camping-Abreise
+
+// `short` = "3.9."
+export const FESTIVAL_DAYS = DAYS.map(d => {
+  const [, month, day] = d.iso.split('-').map(Number)
+  return { ...d, short: `${day}.${month}.` }
+})
+
 export const FESTIVAL_CONFIG = {
-  year: 2026,
+  year: Number(DAYS[0].iso.slice(0, 4)),
   est: 2025,
-  gatesOpen:   new Date(2026, 7, 28, 16, 0, 0),
-  festivalEnd: new Date(2026, 7, 30, 11, 0, 0),
+  dateText: '3. & 4. September',
+  gatesOpen:   new Date(`${DAYS[0].iso}T16:00:00`),
+  festivalEnd: new Date(`${LAST_DAY_ISO}T11:00:00`),
+  ticketUrl: 'https://fruchtfolgefestival.sumupstore.com/produkt/blind-bird-ticket-2027',
+  // Auf true setzen, sobald Speisekarte bzw. Merch fürs neue Jahr im Sheet stehen.
+  // Bis dahin zeigen Stände-Tab und Patrick einen "folgt"-Hinweis statt alter Daten.
+  menuReady: false,
+  merchReady: false,
+}
+
+/** Date → "YYYY-MM-DD" in lokaler Zeit */
+export function toIso(date) {
+  const pad = n => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** "YYYY-MM-DD" um n Tage verschieben */
+export function shiftIso(iso, days) {
+  const date = new Date(`${iso}T12:00:00`)
+  date.setDate(date.getDate() + days)
+  return toIso(date)
 }
 
 // ─── TEST-MODUS ───
@@ -20,15 +52,14 @@ export const FESTIVAL_CONFIG = {
 // Wochenende — Countdown, "Jetzt läuft" & Patricks Sprüche laufen dadurch
 // ganz natürlich in Echtzeit. Funktioniert nur, weil der Testlauf exakt
 // zwei Wochen (= gleicher Wochentag) vor dem echten Festival stattfindet;
-// bei Bedarf TEST_WEEKEND_ANCHOR anpassen.
+// bei Bedarf TEST_WEEKEND_LEAD_DAYS anpassen (Vielfaches von 7).
 // getNow() ist die einzige Stelle, die "aktuelle Zeit" kennen soll — alle
 // zeitabhängigen Features rufen sie statt new Date() auf.
 
-// Fr 14.8.2026, 16 Uhr — Start des Testlaufs, exakt 2 Wochen vor gatesOpen.
-const TEST_WEEKEND_ANCHOR = new Date(2026, 7, 14, 16, 0, 0)
-const TEST_MODE_OFFSET_MS = FESTIVAL_CONFIG.gatesOpen.getTime() - TEST_WEEKEND_ANCHOR.getTime()
+export const TEST_WEEKEND_LEAD_DAYS = 14
+const TEST_MODE_OFFSET_MS = TEST_WEEKEND_LEAD_DAYS * 24 * 60 * 60 * 1000
 
-const REMOTE_FLAG_SHEET_ID = '1lWX0SjkC4ABSQRJPEAcpqm9bGzGZaM9sbouZeTt5PNM' // gleiches Sheet wie announcements.js/pfeffi.gs
+const REMOTE_FLAG_SHEET_ID = '1lWX0SjkC4ABSQRJPEAcpqm9bGzGZaM9sbouZeTt5PNM' // gleiches Sheet wie sheet.js/pfeffi.gs
 const REMOTE_FLAG_TAB = 'Testmodus'
 const REMOTE_FLAG_ROW_LABEL = 'test_mode'
 const REMOTE_FLAG_POLL_MS = 60 * 1000 // 1 Minute

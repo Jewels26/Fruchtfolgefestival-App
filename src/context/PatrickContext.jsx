@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { fetchAnnouncements, POLL_INTERVAL } from '../utils/announcements'
+import { announcementsSource } from '../utils/announcements'
+import { useLiveSource } from '../utils/useLiveSource'
 import { loadSeenSet, saveSeenSet } from '../utils/persistedSet'
 import { PatrickContext } from './patrickContextCore'
 
@@ -9,8 +10,7 @@ export function PatrickProvider({ children }) {
   const [open, setOpen] = useState(false)
   const [externalMessage, setExternalMessage] = useState(null)
   const [notification, setNotification] = useState(null)
-  const [announcements, setAnnouncements] = useState([])
-  const [announcementsLoading, setAnnouncementsLoading] = useState(true)
+  const announcementsState = useLiveSource(announcementsSource)
   const seenPatrickIds = useRef(loadSeenSet(ANNOUNCEMENTS_STORAGE_KEY))
 
   function triggerPatrick(message) {
@@ -26,33 +26,19 @@ export function PatrickProvider({ children }) {
     setNotification(null)
   }
 
-  useEffect(() => {
-    let cancelled = false
-
-    async function load() {
-      const data = await fetchAnnouncements()
-      if (cancelled) return
-      setAnnouncements(data)
-      setAnnouncementsLoading(false)
-      for (const ann of data) {
-        if (ann.patrick && !seenPatrickIds.current.has(ann.id)) {
-          seenPatrickIds.current.add(ann.id)
-          saveSeenSet(ANNOUNCEMENTS_STORAGE_KEY, seenPatrickIds.current)
-          triggerPatrick(ann.patrick)
-        }
+  // Patrick liest neue Ankündigungen vor, sobald ein Abruf durch ist
+  useEffect(() => announcementsSource.subscribe(() => {
+    for (const ann of announcementsSource.getState().data) {
+      if (ann.patrick && !seenPatrickIds.current.has(ann.id)) {
+        seenPatrickIds.current.add(ann.id)
+        saveSeenSet(ANNOUNCEMENTS_STORAGE_KEY, seenPatrickIds.current)
+        triggerPatrick(ann.patrick)
       }
     }
-
-    load()
-    const interval = setInterval(load, POLL_INTERVAL)
-    return () => {
-      cancelled = true
-      clearInterval(interval)
-    }
-  }, [])
+  }), [])
 
   return (
-    <PatrickContext.Provider value={{ open, setOpen, externalMessage, clearExternalMessage, triggerPatrick, notification, clearNotification, announcements, announcementsLoading }}>
+    <PatrickContext.Provider value={{ open, setOpen, externalMessage, clearExternalMessage, triggerPatrick, notification, clearNotification, announcementsState }}>
       {children}
     </PatrickContext.Provider>
   )

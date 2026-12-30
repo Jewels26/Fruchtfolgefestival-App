@@ -5,12 +5,7 @@
 // Verfügbarkeit einer Tag-Variante ab (z. B. Vegan aus, Fleisch an),
 // bleiben es zwei getrennte Einträge mit demselben Namen.
 
-const SHEET_ID = '1lWX0SjkC4ABSQRJPEAcpqm9bGzGZaM9sbouZeTt5PNM'
-const SHEET_NAME = 'Essen'
-
-export const ESSEN_POLL_INTERVAL = 2 * 60 * 1000 // 2 Minuten
-
-const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`
+import { createLiveSource, isSheetError, parsePrice, rowsToObjects } from './sheet.js'
 
 const TAG_ORDER = ['FLEISCH', 'VEGGIE', 'VEGAN']
 
@@ -28,22 +23,18 @@ function baseName(rawName) {
   return rawName.trim()
 }
 
-/**
- * Lädt und gruppiert die Essen/Getränke-Daten aus dem Google Sheet.
- * Rückgabe: { [stand]: [{ id, name, price, tags, available }] }
- * Bei Fehler: leeres Objekt (App bricht nicht ab, Fallback-Daten bleiben sichtbar).
- */
-export async function fetchEssen() {
-  try {
-    const res = await fetch(CSV_URL, { cache: 'no-store' })
-    if (!res.ok) throw new Error(`Sheet fetch failed: ${res.status}`)
-    const text = await res.text()
-    return groupByStand(parseCSV(text))
-  } catch (err) {
-    console.warn('[essen] Fetch fehlgeschlagen:', err)
-    return {}
-  }
+function menuRows(rows) {
+  return rowsToObjects(rows).filter(row => row.id && row.name && !isSheetError(row.name))
 }
+
+/** Daten: { [stand]: [{ id, name, price, tags, available, note }] } */
+export const essenSource = createLiveSource({
+  key: 'essen',
+  tab: 'Essen',
+  required: ['id', 'name', 'stand'],
+  empty: {},
+  parse: rows => groupByStand(menuRows(rows)),
+})
 
 function groupByStand(rows) {
   // Gruppenschlüssel: Stand + Name + Verfügbarkeit
@@ -98,13 +89,6 @@ function groupByStand(rows) {
   return byStand
 }
 
-function parsePrice(raw) {
-  if (!raw) return null
-  if (/spende/i.test(raw)) return 'Spendenbasis'
-  const n = parseFloat(raw.replace(/[^\d,.-]/g, '').replace(',', '.'))
-  return Number.isFinite(n) ? n : null
-}
-
 export function formatPrice(price) {
   if (price == null) return null
   if (typeof price === 'string') return price
@@ -112,74 +96,18 @@ export function formatPrice(price) {
 }
 
 // ─── Getränke (Festivalbar) — eigener Tab, kein "Stand" nötig, da nur ein Stand ───
-const GETRAENKE_SHEET_NAME = 'Getraenke'
-const GETRAENKE_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(GETRAENKE_SHEET_NAME)}`
-
-export const GETRAENKE_POLL_INTERVAL = 2 * 60 * 1000 // 2 Minuten
-
-/**
- * Lädt die Getränkeliste der Festivalbar aus dem Sheet-Tab "Getraenke".
- * Rückgabe: [{ id, name, price, tags, available, note }]
- * Bei Fehler: leere Liste (Fallback-Daten in FoodScreen bleiben sichtbar).
- */
-export async function fetchGetraenke() {
-  try {
-    const res = await fetch(GETRAENKE_CSV_URL, { cache: 'no-store' })
-    if (!res.ok) throw new Error(`Sheet fetch failed: ${res.status}`)
-    const text = await res.text()
-    return parseCSV(text).map(row => ({
-      id: row.id,
-      name: row.name.trim(),
-      price: parsePrice(row.preis),
-      available: row['verfügbarkeit']?.trim().toLowerCase() !== 'aus',
-      tags: (row.tags || '').split(',').map(t => t.trim().toUpperCase()).filter(Boolean),
-      note: row.zusatz?.trim() || null,
-    }))
-  } catch (err) {
-    console.warn('[getraenke] Fetch fehlgeschlagen:', err)
-    return []
-  }
-}
-
-function parseCSV(text) {
-  const rows = parseRows(text)
-  if (rows.length < 2) return []
-
-  const headers = rows[0].map(h => h.trim().toLowerCase())
-
-  return rows.slice(1)
-    .map(values => {
-      const obj = {}
-      headers.forEach((h, i) => { obj[h] = (values[i] || '').trim() })
-      return obj
-    })
-    .filter(row => row.id && row.name)
-}
-
-function parseRows(text) {
-  const rows = []
-  let row = []
-  let field = ''
-  let inQuotes = false
-
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i]
-    const next = text[i + 1]
-
-    if (inQuotes) {
-      if (c === '"' && next === '"') { field += '"'; i++ }
-      else if (c === '"') { inQuotes = false }
-      else { field += c }
-    } else {
-      if (c === '"') { inQuotes = true }
-      else if (c === ',') { row.push(field); field = '' }
-      else if (c === '\n' || c === '\r') {
-        if (c === '\r' && next === '\n') i++
-        row.push(field); rows.push(row); row = []; field = ''
-      } else { field += c }
-    }
-  }
-
-  if (field !== '' || row.length > 0) { row.push(field); rows.push(row) }
-  return rows
-}
+/** Daten: [{ id, name, price, tags, available, note }] */
+export const getraenkeSource = createLiveSource({
+  key: 'getraenke',
+  tab: 'Getraenke',
+  required: ['id', 'name', 'preis'],
+  empty: [],
+  parse: rows => menuRows(rows).map(row => ({
+    id: row.id,
+    name: row.name,
+    price: parsePrice(row.preis),
+    available: row['verfügbarkeit']?.toLowerCase() !== 'aus',
+    tags: (row.tags || '').split(',').map(t => t.trim().toUpperCase()).filter(Boolean),
+    note: row.zusatz || null,
+  })),
+})

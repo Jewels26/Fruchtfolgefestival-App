@@ -1,8 +1,12 @@
-// ─── LINEUP DATA — echte Banddaten vom Festival ───
+// ─── LINEUP-ARCHIV — das letzte Festival ───
+// Das AKTUELLE Lineup kommt aus dem Google Sheet (siehe utils/lineupStore.js).
+// Dieses hier zeigt der Lineup-Tab als Rückblick, bis neue Bands feststehen.
 // Bandfotos: public/bands/bandname.jpg (Querformat, mind. 800x400px)
 // Solange kein Foto vorhanden: Placeholder wird automatisch angezeigt
 
-export const LINEUP = {
+export const LINEUP_ARCHIVE_YEAR = 2026
+
+export const LINEUP_ARCHIVE = {
   FRI: [
     {
       id: 'fritz-sauerkraut',
@@ -154,7 +158,7 @@ export const LINEUP = {
   ],
 }
 
-export const DAYS = [
-  { key: 'FRI', label: 'FR', date: '28.8.' },
-  { key: 'SAT', label: 'SA', date: '29.8.' },
+export const ARCHIVE_DAYS = [
+  { key: 'FRI', label: 'FR', short: '28.8.' },
+  { key: 'SAT', label: 'SA', short: '29.8.' },
 ]

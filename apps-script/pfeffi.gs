@@ -15,11 +15,11 @@
 //   hour_budget      0
 //   base_chance      0.25
 //   reduced_chance   0.05
-//   festival_start   2026-08-28T16:00:00
-//   festival_end     2026-08-30T11:00:00
+//   festival_start   2027-09-03T16:00:00
+//   festival_end     2027-09-05T11:00:00
 //   updated_at       (leer lassen)
 
-const SHEET_ID = '1lWX0SjkC4ABSQRJPEAcpqm9bGzGZaM9sbouZeTt5PNM' // gleiche Spreadsheet-ID wie announcements.js/essen.js
+const SHEET_ID = '1lWX0SjkC4ABSQRJPEAcpqm9bGzGZaM9sbouZeTt5PNM' // gleiche Spreadsheet-ID wie src/utils/sheet.js
 const CONFIG_TAB = 'Pfeffi'
 const LOG_TAB = 'Pfeffi_Log'
 

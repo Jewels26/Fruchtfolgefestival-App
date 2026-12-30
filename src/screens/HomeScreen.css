@@ -267,3 +267,8 @@
   color: var(--color-body);
   line-height: 1.6;
 }
+
+.weather-hint {
+  font-size: var(--text-sm);
+  color: var(--color-body);
+}
