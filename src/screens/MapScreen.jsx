@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { asset } from '../utils/assetPath'
+import { FESTIVAL_CONFIG } from '../utils/festivalConfig'
 import './MapScreen.css'
 
 // ─── Kartenbereiche ───
@@ -211,6 +212,12 @@ export default function MapScreen() {
     <div className="screen map-screen fade-in">
       <h1 className="screen-title">KARTE</h1>
       <div className="screen-title-underline" />
+
+      {!FESTIVAL_CONFIG.mapReady && (
+        <p className="map-year-note">
+          <strong>Geländeplan von 2026</strong> – der Plan für {FESTIVAL_CONFIG.year} folgt.
+        </p>
+      )}
 
       {/* Bereichs-Auswahl */}
       <div className="map-area-selector">

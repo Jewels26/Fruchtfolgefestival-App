@@ -16,13 +16,12 @@
 // open-meteo.com auslöst (Nebeneffekt, ungeeignet für einen Test). Stattdessen
 // wird der Quelltext gelesen, der weatherStore-Import durch einen steuerbaren
 // Stub ersetzt, und das Ergebnis als temporäre Kopie neben dem Original
-// importiert (damit der relative LINEUP-Import weiter auflöst) und danach
+// importiert (damit die relativen Importe weiter auflösen) und danach
 // wieder gelöscht.
 
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { LINEUP_ARCHIVE } from '../src/data/lineup.js'
 import { getScheduledBands, parseLineup } from '../src/utils/lineupStore.js'
 import { FESTIVAL_CONFIG } from '../src/utils/festivalConfig.js'
 import { isSheetError, parseRows } from '../src/utils/sheet.js'
@@ -32,6 +31,11 @@ const SRC_UTILS = path.join(__dirname, '..', 'src', 'utils')
 const MATCHER_PATH = path.join(SRC_UTILS, 'patrickMatcher.js')
 
 let seq = 0
+
+const TEST_LINEUP = {
+  FRI: [{ name: 'Heckspoiler', time: '21:30' }],
+  SAT: [{ name: 'Poolhead', time: '18:45' }],
+}
 
 function patchSource(src, weatherDays, lineup) {
   const weatherImportPattern = /import\s*\{\s*getWeatherDays\s*\}\s*from\s*['"]\.\/weatherStore(?:\.js)?['"]/
@@ -66,8 +70,8 @@ function patchSource(src, weatherDays, lineup) {
 
 // weatherDays: null (kein Feed geladen, Normalfall) oder ein Array von
 // Tagesobjekten im Shape, das describeWeatherDay() erwartet.
-// lineup: Standard ist das Archiv als fester Teststand.
-async function loadMatcher(weatherDays, lineup = LINEUP_ARCHIVE) {
+// lineup: Standard ist ein kleines, festes Test-Lineup.
+async function loadMatcher(weatherDays, lineup = TEST_LINEUP) {
   const src = fs.readFileSync(MATCHER_PATH, 'utf8')
   const patched = patchSource(src, weatherDays, lineup)
   const tempPath = path.join(SRC_UTILS, `__patrickMatcher.test.${process.pid}.${seq++}.mjs`)
@@ -216,7 +220,7 @@ async function main() {
   console.log('\n=== Lineup aus dem Sheet ===')
   const { matchPatrick: matchEmpty } = await loadMatcher(null, { FRI: [], SAT: [] })
   check('ohne neues Lineup nennt Patrick keine alte Spielzeit als aktuell',
-    /2026/.test(matchEmpty('wann spielt poolhead')?.text) && !/\d{2}:\d{2}/.test(matchEmpty('wann spielt poolhead')?.text))
+    Boolean(matchEmpty('wann spielt poolhead')?.text) && !/\d{2}:\d{2}/.test(matchEmpty('wann spielt poolhead')?.text))
 
   const lineup = parseLineup(parseRows([
     '"Tag","Name","Start","Ende","Genre","Herkunft","Foto","Late Night","Geheim"',
@@ -248,6 +252,20 @@ async function main() {
   }
   check('"gibts shirts" -> Hinweis genau dann, wenn Merch offen',
     /in Arbeit/.test(matchPatrick('gibts shirts')?.text) === !FESTIVAL_CONFIG.merchReady)
+
+  for (const [q, ready] of [['zanzibar', 'zanzibarReady'], ['glücks-pfeffi', 'pfeffiReady']]) {
+    check(`"${q}" -> Hinweis genau dann, wenn noch offen`,
+      /no ned fest|macht grad Pause/.test(matchPatrick(q)?.text) === !FESTIVAL_CONFIG[ready])
+  }
+  for (const q of ['was kostet ein bier', 'gibts cola', 'gibts longdrink']) {
+    check(`"${q}" -> Hinweis genau dann, wenn Getränkekarte offen`,
+      /Getränkekarte .* folgt no/.test(matchPatrick(q)?.text) === !FESTIVAL_CONFIG.drinksReady)
+  }
+  if (!FESTIVAL_CONFIG.timesReady) {
+    for (const q of ["Wann fängt's an?", 'wann ist schluss', 'feldküche öffnungszeiten', 'Gibt es Camping?']) {
+      check(`"${q}" nennt keine Uhrzeit`, !/\d ?uhr/i.test(matchPatrick(q)?.text ?? '14 Uhr'))
+    }
+  }
 
   // ─── Ergebnis ───────────────────────────────────────────────────────────
   console.log(`\n${passed} OK, ${failed} FAIL`)

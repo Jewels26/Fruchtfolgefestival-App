@@ -205,7 +205,7 @@
   animation: glow-flicker 2s ease-in-out infinite;
 }
 
-/* ── Rückblick, solange das neue Lineup noch nicht steht ── */
+/* ── Hinweis, solange das neue Lineup noch nicht steht ── */
 .lineup-teaser {
   text-align: center;
   margin-bottom: var(--space-4);

@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { LINEUP_ARCHIVE, LINEUP_ARCHIVE_YEAR, ARCHIVE_DAYS } from '../data/lineup'
 import { lineupSource } from '../utils/lineupStore'
 import { useLiveSource } from '../utils/useLiveSource'
 import { FESTIVAL_CONFIG, FESTIVAL_DAYS } from '../utils/festivalConfig'
@@ -78,14 +77,12 @@ export default function LineupScreen() {
   const bandParam = searchParams.get('band')
 
   const { data: lineup, stale, updatedAt } = useLiveSource(lineupSource)
-  // Bis die ersten Bands im Sheet stehen, gibt's den Rückblick aufs letzte Festival
   const announced = FESTIVAL_DAYS.some(d => lineup[d.key].length > 0)
-  const days = announced ? FESTIVAL_DAYS : ARCHIVE_DAYS
 
   const [activeDay, setActiveDay] = useState(
-    LINEUP_ARCHIVE[dayParam] ? dayParam : 'FRI'
+    FESTIVAL_DAYS.some(d => d.key === dayParam) ? dayParam : 'FRI'
   )
-  const bands = (announced ? lineup : LINEUP_ARCHIVE)[activeDay]
+  const bands = lineup[activeDay]
 
   useEffect(() => {
     if (!bandParam) return
@@ -100,38 +97,39 @@ export default function LineupScreen() {
       <div className="screen-title-underline" />
 
       {announced ? (
-        <StaleNote stale={stale} updatedAt={updatedAt} />
+        <>
+          <StaleNote stale={stale} updatedAt={updatedAt} />
+
+          {/* Day Selector */}
+          <div className="day-selector">
+            {FESTIVAL_DAYS.map(day => (
+              <button
+                key={day.key}
+                className={`day-btn ${activeDay === day.key ? 'day-btn--active' : ''}`}
+                onClick={() => setActiveDay(day.key)}
+              >
+                <span className="day-btn-label">{day.label}</span>
+                <span className="day-btn-date">{day.short}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Band Cards */}
+          <div className="artist-list">
+            {bands.length === 0 && <p className="lineup-teaser-text">Für diesen Tag steht noch keine Band fest.</p>}
+            {bands.map(band => (
+              <ArtistCard key={band.id} band={band} />
+            ))}
+          </div>
+        </>
       ) : (
         <div className="card lineup-teaser">
           <p className="lineup-teaser-title">LINEUP {FESTIVAL_CONFIG.year} FOLGT</p>
           <p className="lineup-teaser-text">
-            Am {FESTIVAL_CONFIG.dateText} geht's wieder los. Bis die Bands feststehen: so war's {LINEUP_ARCHIVE_YEAR}.
+            Am {FESTIVAL_CONFIG.dateText} geht's wieder los. Sobald die Bands feststehen, findest du sie hier.
           </p>
         </div>
       )}
-
-      {/* Day Selector */}
-      <div className="day-selector">
-        {days.map(day => (
-          <button
-            key={day.key}
-            className={`day-btn ${activeDay === day.key ? 'day-btn--active' : ''}`}
-            onClick={() => setActiveDay(day.key)}
-          >
-            <span className="day-btn-label">{day.label}</span>
-            <span className="day-btn-date">{day.short}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Band Cards */}
-      <div className="artist-list">
-        {bands.length === 0 && <p className="lineup-teaser-text">Für diesen Tag steht noch keine Band fest.</p>}
-        {bands.map(band => (
-          <ArtistCard key={band.id} band={band} />
-        ))}
-      </div>
-
     </div>
   )
 }

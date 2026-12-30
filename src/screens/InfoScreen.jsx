@@ -68,6 +68,17 @@ function InfoRow({ icon, title, text, href }) {
 }
 
 function OpeningHours() {
+  if (!FESTIVAL_CONFIG.timesReady) {
+    return (
+      <div className="card info-section-card">
+        <h3 className="info-section-title">FESTIVAL ZEITEN</h3>
+        <p className="lost-found-hint">
+          <strong>{FESTIVAL_CONFIG.dateText} {FESTIVAL_CONFIG.year}</strong> – die genauen Zeiten folgen.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="card info-section-card">
       <h3 className="info-section-title">FESTIVAL ZEITEN</h3>

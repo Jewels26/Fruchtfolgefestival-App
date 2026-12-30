@@ -46,6 +46,7 @@ const ZAUBERERZELT_STAND = {
   mapMarker: { area: 'festivalground', num: 13 },
   description: 'Für alle Nerds und Neugierigen — hier gibt\'s Abenteuer und Charakterentwicklung.',
   highlight: true,
+  disabled: !FESTIVAL_CONFIG.zauberzeltReady,
   items: [],
 }
 
@@ -59,7 +60,7 @@ const STANDS = [
     location: 'Festivalgelände',
     icon: 'feldkueche',
     mapMarker: { area: 'festivalground', num: 4 },
-    hours: 'Fr 16–22 Uhr · Sa 12–22 Uhr',
+    hours: FESTIVAL_CONFIG.timesReady ? 'Fr 16–22 Uhr · Sa 12–22 Uhr' : null,
     description: 'Frisch vom Grill und aus der Fritteuse — für alle was dabei.',
     items: [
       { name: 'Bratwurstsemmel', tags: ['FLEISCH', 'VEGGIE', 'VEGAN'] },
@@ -82,6 +83,7 @@ const STANDS = [
     icon: 'festivalbar',
     mapMarker: { area: 'festivalground', num: 3 },
     sheetTab: 'getraenke',
+    comingSoon: FESTIVAL_CONFIG.drinksReady ? null : `Getränkekarte ${FESTIVAL_CONFIG.year} folgt`,
     description: 'Kalt, laut, gesellig — die Hauptbar des Festivals.',
     cupNote: true,
     items: [
@@ -103,6 +105,7 @@ const STANDS = [
   {
     id: 'zanzibar',
     name: 'Zanzibar',
+    disabled: !FESTIVAL_CONFIG.zanzibarReady,
     category: 'drinks',
     location: 'Festivalgelände',
     icon: 'zanzibar',
@@ -185,6 +188,24 @@ function tagClass(tag) {
 
 function StandCard({ stand, items, onGoToMerch }) {
   const [open, setOpen] = useState(false)
+
+  // Noch offen, ob/wie es den Stand im neuen Jahr gibt: ausgegraut, nicht aufklappbar
+  if (stand.disabled) {
+    return (
+      <div className="card stand-card stand-card--disabled">
+        <div className="stand-header">
+          <div className="stand-icon-wrap">
+            <StandIcon type={stand.icon} />
+          </div>
+          <div className="stand-meta">
+            <h2 className="stand-name">{stand.name}</h2>
+            <span className="stand-location">Für {FESTIVAL_CONFIG.year} noch offen</span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className={`card stand-card ${stand.highlight ? 'stand-card--highlight' : ''}`}>
       <div className="stand-header" onClick={() => setOpen(o => !o)}>
@@ -226,7 +247,7 @@ function StandCard({ stand, items, onGoToMerch }) {
           </ul>}
           {!stand.comingSoon && stand.condiments && <p className="stand-condiments">+ {stand.condiments}</p>}
           {stand.note       && <p className="stand-note">{stand.note}</p>}
-          {stand.cupNote    && <CupNote onGoToMerch={onGoToMerch} />}
+          {!stand.comingSoon && stand.cupNote && <CupNote onGoToMerch={onGoToMerch} />}
         </div>
       )}
     </div>

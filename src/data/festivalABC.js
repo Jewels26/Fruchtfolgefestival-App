@@ -94,8 +94,10 @@ export const FESTIVAL_ABC = [
     blocks: [
       { type: 'p', text: `**Im 2-Tagesticket ist der Campingplatz inklusive.** Kein Aufpreis, kein Extra-Ticket, keine Geheimgebühr.` },
       { type: 'ul', items: [
-        `**Ab Freitag 14:00 Uhr** könnt ihr euer Wohnzimmer aufbauen.`,
-        `**Bis Sonntag 14:00 Uhr** muss der Platz wieder geräumt sein. Danach gehört die Wiese wieder dem Klee.`,
+        ...(FESTIVAL_CONFIG.timesReady ? [
+          `**Ab Freitag 14:00 Uhr** könnt ihr euer Wohnzimmer aufbauen.`,
+          `**Bis Sonntag 14:00 Uhr** muss der Platz wieder geräumt sein. Danach gehört die Wiese wieder dem Klee.`,
+        ] : [`Gecampt wird **von Freitag bis Sonntag**. Die genauen Zeiten folgen.`]),
         `Einen bestimmten Platz können wir nicht reservieren: unser Einweisungsteam sagt euch, wo's hingeht.`,
       ] },
       { type: 'p', text: `**Wichtig:** Der Campingplatz ist nur für Leute mit **2-Tagesticket**. Mit einer Tageskarte kommt ihr leider nicht in den Campinggenuss, auch nicht eine Nacht.` },
@@ -130,13 +132,15 @@ export const FESTIVAL_ABC = [
     letter: 'E',
     title: 'Einlass & Einlasszeiten',
     blocks: [
-      { type: 'ul', items: [
-        `**Freitag, ${FRIDAY.short}:** Camping ab 14:00 Uhr, Festivalgelände ab 16:00 Uhr`,
-        `**Samstag, ${SATURDAY.short}:** Festivalgelände ab 12:00 Uhr`,
-        `**Schluss:** an **beiden** Tagen jeweils um **00:00 Uhr**`,
-      ] },
-      { type: 'p', text: `Ja, auch am Freitag ist um Mitternacht Feierabend auf der Bühne. Das ist keine Schikane, sondern der Lärmschutz – und der ist auf dem Land ein besonders lichtempfindliches Pflänzchen. Rundherum wohnen Menschen, die morgens die Kühe nicht auf „später" stellen können. Wir wollen nächstes Jahr wiederkommen, und dafür halten wir uns brav an die Uhr.` },
-      { type: 'p', text: `Die guten Nachrichten: Bis dahin geben wir alles. Und danach ist auf dem Campingplatz noch lange nicht Schluss – nur eben in **Gesprächslautstärke** (siehe **N wie Nachtruhe**).` },
+      ...(FESTIVAL_CONFIG.timesReady ? [
+        { type: 'ul', items: [
+          `**Freitag, ${FRIDAY.short}:** Camping ab 14:00 Uhr, Festivalgelände ab 16:00 Uhr`,
+          `**Samstag, ${SATURDAY.short}:** Festivalgelände ab 12:00 Uhr`,
+          `**Schluss:** an **beiden** Tagen jeweils um **00:00 Uhr**`,
+        ] },
+        { type: 'p', text: `Ja, auch am Freitag ist um Mitternacht Feierabend auf der Bühne. Das ist keine Schikane, sondern der Lärmschutz – und der ist auf dem Land ein besonders lichtempfindliches Pflänzchen. Rundherum wohnen Menschen, die morgens die Kühe nicht auf „später" stellen können. Wir wollen nächstes Jahr wiederkommen, und dafür halten wir uns brav an die Uhr.` },
+        { type: 'p', text: `Die guten Nachrichten: Bis dahin geben wir alles. Und danach ist auf dem Campingplatz noch lange nicht Schluss – nur eben in **Gesprächslautstärke** (siehe **N wie Nachtruhe**).` },
+      ] : [{ type: 'p', text: `Los geht's am **${FESTIVAL_CONFIG.dateText} ${FESTIVAL_CONFIG.year}**. Die genauen Zeiten folgen.` }]),
       { type: 'p', text: `Am Einlass braucht ihr euer gültiges Ticket – digital auf dem Handy oder ausgedruckt, aber bitte **unentwertet und nicht zerknüllt**.` },
     ],
   },
@@ -413,17 +417,19 @@ export const FESTIVAL_ABC = [
     letter: 'W',
     title: 'Was kostet ein Bier?',
     blocks: [
-      { type: 'p', text: `Setzt euch:` },
-      { type: 'table', rows: [
-        { name: 'Leitungswasser', price: 'kostenlos' },
-        { name: 'Pfeffi', price: '1 €' },
-        { name: 'Sprudelwasser', price: '2 €' },
-        { name: 'Softdrinks, Radler, alkoholfreies Bier', price: '3 €' },
-        { name: 'Bier', price: '4 €' },
-        { name: 'Weinschorle', price: '5 €' },
-        { name: 'Diskoschorle', price: '6 €' },
-        { name: 'Longdrinks', price: '7 €' },
-      ] },
+      ...(FESTIVAL_CONFIG.drinksReady ? [
+        { type: 'p', text: `Setzt euch:` },
+        { type: 'table', rows: [
+          { name: 'Leitungswasser', price: 'kostenlos' },
+          { name: 'Pfeffi', price: '1 €' },
+          { name: 'Sprudelwasser', price: '2 €' },
+          { name: 'Softdrinks, Radler, alkoholfreies Bier', price: '3 €' },
+          { name: 'Bier', price: '4 €' },
+          { name: 'Weinschorle', price: '5 €' },
+          { name: 'Diskoschorle', price: '6 €' },
+          { name: 'Longdrinks', price: '7 €' },
+        ] },
+      ] : [{ type: 'p', text: `**Die Getränkekarte ${FESTIVAL_CONFIG.year} folgt.** Leitungswasser ist kostenlos.` }]),
     ],
   },
   {
@@ -449,6 +455,7 @@ export const FESTIVAL_ABC = [
     letter: 'Z',
     title: 'Zanzibar',
     blocks: [
+      ...(FESTIVAL_CONFIG.zanzibarReady ? [] : [{ type: 'p', text: `**Ob und in welcher Form es die Zanzibar ${FESTIVAL_CONFIG.year} gibt, steht noch nicht fest.** So lief es bisher:` }]),
       { type: 'p', text: `Kennt ihr das? Ganz hinten im Schrank steht seit dem letzten Geburtstag noch ein Fingerbreit Obstler. Daneben ein Nörgerl Kräuterlikör, das keiner mehr anfasst. Genau die meinen wir.` },
       { type: 'p', text: `Bringt eure Schnapsnörgerl mit und spendet sie unserer Zanzibar! Dort werden die gesammelten Restbestände gegen eine frei gewählte Spende ausgeschenkt, ihr entscheidet, was es euch wert ist. Was reinkommt, bleibt im Festival.` },
       { type: 'p', text: `Eine kleine Einschränkung müssen wir uns leider erlauben: Wir behalten uns vor zu sortieren. Kistenweise Gin werden wir an der Zanzibar nicht sehen, den gibt's ordentlich an der Bar. Aber ein Bärwurz aus der Steinflasche, ein rätselhafter Selbstgebrannter von Onkel Sepp, ein Likör mit handgeschriebenem Etikett? Her damit. Genau dafür wurde die Zanzibar erfunden.` },

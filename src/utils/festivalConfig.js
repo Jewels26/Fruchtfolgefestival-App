@@ -22,10 +22,16 @@ export const FESTIVAL_CONFIG = {
   gatesOpen:   new Date(`${DAYS[0].iso}T16:00:00`),
   festivalEnd: new Date(`${LAST_DAY_ISO}T11:00:00`),
   ticketUrl: 'https://fruchtfolgefestival.sumupstore.com/produkt/blind-bird-ticket-2027',
-  // Auf true setzen, sobald Speisekarte bzw. Merch fürs neue Jahr im Sheet stehen.
-  // Bis dahin zeigen Stände-Tab und Patrick einen "folgt"-Hinweis statt alter Daten.
+  // Was fürs neue Jahr noch offen ist, steht auf false: App, ABC und Patrick zeigen
+  // dann einen Hinweis bzw. eine ausgegraute Karte statt alter Daten.
   menuReady: false,
+  drinksReady: false,
+  mapReady: false,        // Geländeplan ist noch der von 2026
   merchReady: false,
+  timesReady: false,      // Einlass, Ende, Feldküche, Camping
+  pfeffiReady: false,
+  zanzibarReady: false,
+  zauberzeltReady: false,
 }
 
 /** Date → "YYYY-MM-DD" in lokaler Zeit */

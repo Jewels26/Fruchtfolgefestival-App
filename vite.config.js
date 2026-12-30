@@ -29,10 +29,22 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Alles vorab cachen, auch Band-/Merch-Fotos und Schriften (zusammen
-        // knapp 4 MB) — damit die App nach dem ersten Öffnen komplett offline geht.
-        // Neue Bandfotos deshalb vor dem Einchecken verkleinern (max. ~150 KB).
+        // App, Karte, Merch-Fotos und Schriften vorab cachen, damit nach dem
+        // ersten Öffnen alles Wichtige offline geht.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,jpg,jpeg,webp,woff2}'],
+        // Rückblick-Galerie und Bandfotos: mehrere MB → erst beim Ansehen cachen
+        globIgnores: ['rueckblick/**', 'bands/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/(rueckblick|bands)\/.+\.(webp|jpe?g|png)$/i.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fotos',
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
   ],

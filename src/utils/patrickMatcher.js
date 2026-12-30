@@ -1,4 +1,3 @@
-import { LINEUP_ARCHIVE, LINEUP_ARCHIVE_YEAR } from '../data/lineup.js'
 import { FESTIVAL_CONFIG, FESTIVAL_DAYS } from './festivalConfig.js'
 import { getLineup } from './lineupStore.js'
 import { getWeatherDays } from './weatherStore.js'
@@ -126,11 +125,15 @@ const RESPONSES = [
   },
   {
     keywords: ['wann fängt', 'uhrzeit', 'anfang', 'beginn', 'öffnungszeit', 'los geht', 'gehts los', 'öffnet', 'einlasszeit', 'wann startet', 'wann geht', 'wann beginnt'],
-    text: `Band-Zeiten findst im Lineup-Tab. Campingplatz macht Freitag um 14 Uhr auf, Festivalgelände um 16 Uhr. Samstag geht's Festivalgelände-mäßig um 12 Uhr los. Schluss is an beiden Tagen um Mitternacht – Lärmschutz, mia wolln nächstes Jahr wiederkomma.`,
+    text: FESTIVAL_CONFIG.timesReady
+      ? `Band-Zeiten findst im Lineup-Tab. Campingplatz macht Freitag um 14 Uhr auf, Festivalgelände um 16 Uhr. Samstag geht's Festivalgelände-mäßig um 12 Uhr los. Schluss is an beiden Tagen um Mitternacht – Lärmschutz, mia wolln nächstes Jahr wiederkomma.`
+      : `Am ${FESTIVAL_CONFIG.dateText} ${FESTIVAL_CONFIG.year} geht's los. D'genauen Zeiten stengan no ned fest, schau später nomoi in'n Info-Tab. 🕒`,
   },
   {
     keywords: ['ende', 'aufhören', 'schluss', 'letzte band', 'mitternacht', 'wann vorbei'],
-    text: `Offiziell is an beiden Tagen um Mitternacht Schluss – ja, a am Freitag. Danach gilt aufm Campingplatz Nachtruhe bis 8 in da Friah, Musik nur mehr in Gesprächslautstärke. Wer no ned müd is, woaß ja wo'd Zanzibar is. 🌙`,
+    text: FESTIVAL_CONFIG.timesReady
+      ? `Offiziell is an beiden Tagen um Mitternacht Schluss – ja, a am Freitag. Danach gilt aufm Campingplatz Nachtruhe bis 8 in da Friah, Musik nur mehr in Gesprächslautstärke. Wer no ned müd is, woaß ja wo'd Zanzibar is. 🌙`
+      : `Wann ${FESTIVAL_CONFIG.year} genau Schluss is, steht no ned fest. Schau später nomoi in'n Info-Tab. 🌙`,
   },
   {
     keywords: ['nachtruhe', 'ruhe campingplatz', 'laut nachts', 'musik campingplatz', 'lautstärke', 'wie laut', 'ruhe'],
@@ -177,6 +180,10 @@ const RESPONSES = [
   {
     keywords: ['akarinde', 'dyse', 'andrej'],
     text: `A Halbs Dyse. Andrej "An3" Dietrich solo – Akustikgitarre, a Monsterbassdrum, Stimme. Fingerpicking und plötzlich richtig laut. 🎸`,
+  },
+  {
+    keywords: ['stonesquared', 'stonesquare'],
+    text: `San 2026 ganz kurzfristig eing'sprunga, wia Mad Mother krank worn is, und ham den Samstag würdig z'End g'rockt. Danke dafür! 🤘`,
   },
   {
     keywords: ['mad mother', 'passau krautrock', 'krautrock'],
@@ -250,7 +257,9 @@ const RESPONSES = [
       'feldküche zeiten', 'wie lange feldküche',
       'wann macht die feldküche auf', 'wann schließt die feldküche',
     ],
-    text: `D'Feldküche hat auf: Freitag 16 bis 22 Uhr, Samstag 12 bis 22 Uhr. Danach bleibt da Magen leer, oder greift zu Pfeffi und Zanzibar. 🍽️`,
+    text: FESTIVAL_CONFIG.timesReady
+      ? `D'Feldküche hat auf: Freitag 16 bis 22 Uhr, Samstag 12 bis 22 Uhr. Danach bleibt da Magen leer, oder greift zu Pfeffi und Zanzibar. 🍽️`
+      : `Wann d'Feldküche ${FESTIVAL_CONFIG.year} aufhat, steht no ned fest. Schau später nomoi in'n Stände-Tab. 🍽️`,
   },
   {
     topic: 'menu',
@@ -289,7 +298,9 @@ const RESPONSES = [
   // ── Getränke ────────────────────────────────────────────────────────
   {
     keywords: ['trinken', 'getränke', 'drink', 'durst', 'saufen', 'zischen', 'alkohol', 'alkohol erlaubt'],
-    text: `An da Hauptbar: Maisacher Bier, Disco Schorle, Weinschorle, Softdrinks. Und dann gibt's no d'Zanzibar – aber des is a eigene Welt. Schau mal im Food-Tab.`,
+    text: FESTIVAL_CONFIG.drinksReady
+      ? `An da Hauptbar: Maisacher Bier, Disco Schorle, Weinschorle, Softdrinks. Und dann gibt's no d'Zanzibar – aber des is a eigene Welt. Schau mal im Food-Tab.`
+      : `Bier und Co. gibt's an da Festivalbar. D'Getränkekarte ${FESTIVAL_CONFIG.year} folgt no, schau später nomoi in'n Stände-Tab. 🍺`,
   },
   {
     keywords: ['maisacher', 'maiser brauerei', 'lokales bier'],
@@ -308,6 +319,7 @@ const RESPONSES = [
     ],
   },
   {
+    topic: 'drinks',
     keywords: ['alkoholfrei', 'softdrink', 'cola', 'limo', 'nüchtern'],
     text: `An da Hauptbar. Cola, Mate, Radler, alkoholfreies Bier, ois dabei. 🥤`,
   },
@@ -316,6 +328,7 @@ const RESPONSES = [
     text: `Kostenlos, auf'm ganzen Gelände. Bring a Flasche mit und füll di nach. Dei Kopf am Sonntag wird's dir danken. 💧`,
   },
   {
+    topic: 'zanzibar',
     keywords: ['zanzibar', 'campbar', 'eigener alkohol spenden'],
     texts: [
       `Aha. D'Zanzibar. Da passieren Sachen. Schau mal im Food-Tab. 🏝️`,
@@ -326,6 +339,7 @@ const RESPONSES = [
     ],
   },
   {
+    topic: 'drinks',
     keywords: ['cocktail', 'longdrink', 'mixen'],
     text: `Klassische Cocktails: ned vorgesehen. Aber d'Zanzibar macht's möglich. Beschwer di hinterher ned bei mir. Schau mal im Food-Tab. 🍹`,
   },
@@ -342,6 +356,7 @@ const RESPONSES = [
     text: `Gibt's jetzt beides! An Einlass, Bar, Essensstand und Merch kannst mit Karte zahln. Bargeld is uns trotzdem liaber, wegen der Gebühren – des fehlt uns sonst beim Line-up. Nur d'Zanzibar läuft ausschließlich in Bargeld, do steht koa Kartenlesegerät. An Geldautomat gibt's aufm Gelände koan, also vorher gnua abheben. 💶`,
   },
   {
+    topic: 'drinks',
     keywords: ['was kostet ein bier', 'was kostet ein getränk', 'was kostet ein pfeffi', 'wie teuer ist ein bier', 'bierpreis', 'preisliste', 'getränkepreise', 'kosten', 'preis', 'pfeffi'],
     text: `Setz di: Leitungswasser kostenlos, Pfeffi 1 €, Sprudelwasser 2 €, Softdrinks/Radler/alkoholfreies Bier 3 €, Bier 4 €, Weinschorle 5 €, Diskoschorle 6 €, Longdrinks 7 €. Essen bewegt si zwischen 3 und 6 Euro. 💶`,
   },
@@ -359,7 +374,7 @@ const RESPONSES = [
   // ── Camping ─────────────────────────────────────────────────────────
   {
     keywords: ['camping', 'campingplatz', 'campen', 'zelt', 'zeltplatz', 'übernachten', 'zelten', 'pennen', 'ratzen'],
-    text: `Camping is im 2-Tagesticket dabei, koa Aufpreis. Ab Freitag 14 Uhr derfst aufbauen, bis Sonntag 14 Uhr muass da Platz wieder leer sei. An bestimmten Platz reserviern kenn ma ned, des Einweisungsteam sagt dir wo's hingeht. Mit ana Tageskarte gibt's leider koan Camping, ned amoi für a Nacht. ⛺`,
+    text: `Camping is im 2-Tagesticket dabei, koa Aufpreis. ${FESTIVAL_CONFIG.timesReady ? 'Ab Freitag 14 Uhr derfst aufbauen, bis Sonntag 14 Uhr muass da Platz wieder leer sei.' : 'Von Freitag bis Sonntag, d\'genauen Zeiten folgen no.'} An bestimmten Platz reserviern kenn ma ned, des Einweisungsteam sagt dir wo's hingeht. Mit ana Tageskarte gibt's leider koan Camping, ned amoi für a Nacht. ⛺`,
   },
   {
     keywords: ['schlafsack', 'isomatte', 'matratze'],
@@ -448,6 +463,7 @@ const RESPONSES = [
 
   // ── Glücks-Pfeffi ───────────────────────────────────────────────────
   {
+    topic: 'pfeffi',
     keywords: ['glücks-pfeffi', 'gluecks pfeffi', 'gewinnspiel', 'gewinnen', 'glück versuchen'],
     texts: [
       `Glücks-Pfeffi! Auf da Startseite is a Button — do kannst dei Glück versuchen. Vielleicht is heut dei Tag. 🍀`,
@@ -986,9 +1002,15 @@ const NORMALIZED_RESPONSES = RESPONSES.map(r => ({
 // alle Einträge mit passendem `topic` (Schalter in festivalConfig.js).
 const NOT_READY = {
   menu: !FESTIVAL_CONFIG.menuReady &&
-    `D'Speisekarte ${FESTIVAL_CONFIG.year} steht no ned fest. ${LINEUP_ARCHIVE_YEAR} gab's Bratwurst, Hotdog, Falafel und Pommes, a vegan und veggie. Schau später nomoi in'n Stände-Tab. 🌭`,
+    `D'Speisekarte ${FESTIVAL_CONFIG.year} steht no ned fest. 2026 gab's Bratwurst, Hotdog, Falafel und Pommes, a vegan und veggie. Schau später nomoi in'n Stände-Tab. 🌭`,
+  drinks: !FESTIVAL_CONFIG.drinksReady &&
+    `D'Getränkekarte mit de Preis für ${FESTIVAL_CONFIG.year} folgt no. Leitungswasser is kostenlos. Schau später nomoi in'n Stände-Tab. 🥤`,
   merch: !FESTIVAL_CONFIG.merchReady &&
     `Merch für ${FESTIVAL_CONFIG.year} is no in Arbeit. Schau später nomoi in'n Stände-Tab. 🛍️`,
+  zanzibar: !FESTIVAL_CONFIG.zanzibarReady &&
+    `Ob und wia's d'Zanzibar ${FESTIVAL_CONFIG.year} gibt, steht no ned fest. I druck die Daumen. 🏝️`,
+  pfeffi: !FESTIVAL_CONFIG.pfeffiReady &&
+    `Des Glücks-Pfeffi macht grad Pause. 🍀`,
 }
 
 // ─── Wiederholungssperre für Zufallsantworten ──────────────────────────────
@@ -1026,8 +1048,6 @@ const toLookup = lineup => Object.entries(lineup).flatMap(([day, bands]) =>
   }))
 ).filter(b => b.normWords.length > 0)
 
-const ARCHIVE_LOOKUP = toLookup(LINEUP_ARCHIVE)
-
 function findBand(lookup, inputWords) {
   let bestBand = null
   let bestScore = 0
@@ -1056,11 +1076,7 @@ function matchBandTime(input) {
   // Lineup bei jeder Frage frisch lesen — es kommt live aus dem Sheet
   const bestBand = findBand(toLookup(getLineup()), inputWords)
 
-  if (!bestBand) {
-    const past = findBand(ARCHIVE_LOOKUP, inputWords)
-    if (!past) return null
-    return { text: `${past.name} hat ${LINEUP_ARCHIVE_YEAR} bei uns g'spielt. Fürs Lineup ${FESTIVAL_CONFIG.year} woaß i no nix davon, schau ab und zu in'n Lineup-Tab. 🎸` }
-  }
+  if (!bestBand) return null
 
   if (bestBand.secret) {
     const secretResponses = [

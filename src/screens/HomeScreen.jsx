@@ -4,6 +4,7 @@ import { asset } from '../utils/assetPath'
 import { usePatrick } from '../context/usePatrick'
 import { useWeather } from '../utils/weatherStore'
 import { FESTIVAL_CONFIG, getNow } from '../utils/festivalConfig'
+import { RUECKBLICK } from '../data/rueckblick'
 import StaleNote from '../components/ui/StaleNote'
 import './HomeScreen.css'
 
@@ -97,14 +98,29 @@ function WeatherHint({ weather }) {
 
 function PfeffiEntryCard({ onClick }) {
   return (
-    <div className="card pfeffi-entry-card" onClick={onClick}>
+    <button className="card pfeffi-entry-card" onClick={onClick} disabled={!FESTIVAL_CONFIG.pfeffiReady}>
       <span className="pfeffi-entry-icon">🍀</span>
       <span className="pfeffi-entry-text">
         <span className="pfeffi-entry-title">GLÜCKS-PFEFFI</span>
-        <span className="pfeffi-entry-sub">Jetzt dein Glück versuchen</span>
+        <span className="pfeffi-entry-sub">
+          {FESTIVAL_CONFIG.pfeffiReady ? 'Jetzt dein Glück versuchen' : 'Macht gerade Pause'}
+        </span>
+      </span>
+      {FESTIVAL_CONFIG.pfeffiReady && <span className="pfeffi-entry-arrow">›</span>}
+    </button>
+  )
+}
+
+function RueckblickEntryCard({ onClick }) {
+  return (
+    <button className="card rueckblick-entry-card" onClick={onClick}>
+      <img src={asset(`rueckblick/${RUECKBLICK.year}/01-klein.webp`)} alt="" className="rueckblick-entry-img" />
+      <span className="pfeffi-entry-text">
+        <span className="pfeffi-entry-title">RÜCKBLICK {RUECKBLICK.year}</span>
+        <span className="pfeffi-entry-sub">Aftermovie & Fotos</span>
       </span>
       <span className="pfeffi-entry-arrow">›</span>
-    </div>
+    </button>
   )
 }
 
@@ -153,6 +169,9 @@ export default function HomeScreen() {
           <p className="state-secondary">DANKE FÜR ALLES 🌾</p>
         </div>
       )}
+
+      {/* ── Rückblick — während des Festivals ausgeblendet, da zählt das Jetzt ── */}
+      {state !== 'during' && <RueckblickEntryCard onClick={() => navigate('/rueckblick')} />}
 
       {/* ── Glücks-Pfeffi Einstieg ── */}
       <PfeffiEntryCard onClick={() => navigate('/pfeffi')} />

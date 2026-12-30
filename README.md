@@ -30,7 +30,7 @@ src/
 │   ├── layout/     # AppShell, Header, BottomNav, NowPlayingBar
 │   └── ui/         # Patrick (Chat-Widget)
 ├── context/        # ThemeContext, PatrickContext
-├── data/           # Festival-ABC, Lineup-Archiv
+├── data/           # Festival-ABC, Rückblick
 ├── screens/        # Home, Lineup, Map, Food, Info
 ├── styles/         # Design-Tokens & globale Styles
 └── utils/          # Google-Sheet-Fetcher, Wetter-Store, Patrick-Antwort-Logik
@@ -50,8 +50,8 @@ npm run deploy       # Build nach GitHub Pages veröffentlichen
 
 1. Datum, Jahr und Ticket-Link in `src/utils/festivalConfig.js` anpassen. Alles andere leitet sich daraus ab.
 2. Im Sheet-Tab **Pfeffi**: `festival_start` und `festival_end` auf das neue Datum setzen, `total_issued`, `hour_issued` und `hour_budget` auf 0, `hour_slot` leeren.
-3. Im Sheet den Tab **Lineup** pflegen (siehe unten). Vorher das alte Lineup nach `src/data/lineup.js` übernehmen, es dient als Rückblick.
-4. `menuReady` und `merchReady` in `festivalConfig.js` auf `false` lassen, bis Speisekarte und Merch im Sheet stehen, dann auf `true` setzen.
+3. Im Sheet den Tab **Lineup** pflegen (siehe unten).
+4. Die `…Ready`-Schalter in `festivalConfig.js` (Speisekarte, Getränke, Geländeplan, Merch, Zeiten, Glücks-Pfeffi, Zanzibar, Zauberzelt) auf `true` setzen, sobald der jeweilige Punkt feststeht.
 5. Jahresabhängige Texte in `src/data/festivalABC.js` und `src/utils/patrickMatcher.js` prüfen (Anreise, Preise, Fruchtfolge).
 
 ### Sheet-Tab „Lineup“
@@ -66,7 +66,7 @@ Die Spaltennamen müssen genau so heißen. Pflicht sind nur Tag und Name.
 - **Foto:** Dateiname eines Bildes in `public/bands/`.
 - **Late Night / Geheim:** `x` für ja. „Geheim“ versteckt nur die Anzeige; das Sheet selbst ist öffentlich lesbar, also den echten Namen dort erst nach der Enthüllung eintragen.
 
-Solange der Tab fehlt oder leer ist, zeigt die App das letzte Lineup als Rückblick.
+Solange der Tab fehlt oder leer ist, zeigt die App „Lineup folgt“.
 
 ## Über das Festival
 

@@ -3,7 +3,7 @@ import { getScheduledBands } from '../../utils/lineupStore'
 import { asset } from '../../utils/assetPath'
 import { usePatrick } from '../../context/usePatrick'
 import { matchPatrick, pickSuggestedQuestions } from '../../utils/patrickMatcher'
-import { FESTIVAL_DAYS, getNow } from '../../utils/festivalConfig'
+import { FESTIVAL_CONFIG, FESTIVAL_DAYS, getNow } from '../../utils/festivalConfig'
 import { loadSeenSet, saveSeenSet } from '../../utils/persistedSet'
 import './Patrick.css'
 
@@ -172,7 +172,9 @@ function usePatrickAlerts(triggerPatrick) {
 }
 
 // ─── Feldküche-Reminder: Zeitfenster vor Schluss (22 Uhr) ───
-const FELDKUECHE_CLOSE = FESTIVAL_DAYS.map(d => new Date(`${d.iso}T22:00:00`))
+const FELDKUECHE_CLOSE = FESTIVAL_CONFIG.timesReady
+  ? FESTIVAL_DAYS.map(d => new Date(`${d.iso}T22:00:00`))
+  : []
 
 const FELDKUECHE_ALERT_STORAGE_KEY = 'feldkueche-alert'
 
